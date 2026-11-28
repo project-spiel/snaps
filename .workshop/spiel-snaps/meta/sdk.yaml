@@ -1,0 +1,7 @@
+name: spiel-snaps
+version: "0.1"
+summary: In-project SDK with spiel-snaps build/test dependencies
+description: |
+  SDK for spiel-snaps development and testing. Sets up snapd and the
+  build tools on the workshop's base image; the end-to-end snap tests
+  (workshop run silent or audible test) rely on it.

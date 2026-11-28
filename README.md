@@ -39,7 +39,29 @@ Adding a new voice involves simply editing the voices.yaml file in the speech-pr
 
 ## Testing
 
-For end-to-end validation, `make test` will launch a fresh LXD container to install the snaps, connect the interfaces, and trigger speech.
+End-to-end validation runs inside one of the project's [Canonical Workshops](https://github.com/canonical/workshop) (`.workshop/`): Ubuntu 26.04 LXD containers whose base image -- snapd, the base snaps, and the build tools -- is set up once by the SDK's `setup-base` hook and then reused by Workshop on every test run. Both workshops run the same test (it installs the snaps from `output/snaps`, connects the interfaces, and speaks with every piper voice); they differ only in where the audio goes.
+
+### silent
+
+Plays to a local PulseAudio null sink inside the workshop, so no host audio hardware or session is required. This is the workshop CI runs:
+```bash
+make SNAPS="speech-provider-piper orca-spiel" build
+workshop launch silent
+workshop run silent test
+```
+
+### audible
+
+Plays through the host's PulseAudio (or PipeWire) server, so the voices are actually audible. The workshop tunnels the host's pulse socket in; host-side slots are not auto-connected, so connect it once after launching:
+```bash
+workshop launch audible
+workshop connect audible/spiel-snaps:pulse-native audible/system:pulse-native
+
+make SNAPS="speech-provider-piper orca-spiel" build
+workshop run audible test
+```
+
+Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks, and `workshop restore <name>` to reset a workshop to its freshly-set-up base state. Inside a workshop shell, the test is also available as `make test`.
 
 ## Architecture
 

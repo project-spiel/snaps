@@ -1,0 +1,48 @@
+#!/bin/bash
+#
+# One-time setup of the base workshop image for building and testing the
+# spiel snaps, run as root when the workshop is launched (or when this
+# SDK's revision changes). Workshop snapshots the result and reuses it on
+# every subsequent launch, so this plays the role of the old
+# tests/setup_base_container.sh with its manually-created LXD snapshot:
+# the expensive setup (apt/snap downloads) happens once, not per test run.
+#
+set -euo pipefail
+
+# Build/test dependencies
+apt-get update
+apt-get install --yes --no-install-recommends bc make pulseaudio pulseaudio-utils yq
+
+# Set up snapd
+systemctl start snapd.socket
+systemctl enable snapd.socket
+systemctl start snapd
+# Enable feature flag needed for speech-provider-* snaps to run as user daemons
+snap set system experimental.user-daemons=true
+# Install some large base snaps to avoid downloading them during the test
+snap install snapd core26
+
+# Environment variables needed for spiel to find the dbus and pulseaudio
+# sockets. Snaps run with a snap-specific XDG_RUNTIME_DIR one level below
+# the user's runtime dir -- the location PULSE_SERVER in the snapcraft.yaml
+# files expects the pulse socket relative to -- so make login shells use it
+# too (see tests/test_snap_interfaces.sh for the pulse socket setup).
+cat >/etc/profile.d/spiel-env.sh <<'EOF'
+export XDG_RUNTIME_DIR=/run/user/1000/snap.orca-spiel
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+EOF
+
+# The audible workshop's pulse tunnel (see .workshop/audible.yaml) proxies the
+# host's pulse server to a socket at /run/user/1000/pulse/native inside the
+# workshop. LXD's proxy device creates that socket when the tunnel connects
+# and on every workshop start, but it cannot create the socket's parent
+# directory, and /run is a tmpfs that starts empty at every boot; without the
+# directory, connecting the tunnel fails (and restarting a workshop with the
+# tunnel connected aborts the start) with "listen unix ...: bind: no such
+# file or directory". systemd-tmpfiles runs early in boot, before LXD starts
+# proxy devices, so create the directory at every boot. Like the profile.d
+# file above, this hardcodes the workshop user's fixed uid 1000.
+cat >/etc/tmpfiles.d/spiel-pulse-tunnel.conf <<'EOF'
+d /run/user/1000 0700 workshop workshop -
+d /run/user/1000/pulse 0700 workshop workshop -
+EOF

@@ -1,0 +1,31 @@
+name: audible
+base: ubuntu@26.04
+sdks:
+  - name: project-spiel-snaps
+    plugs:
+      # Plays the speak targets' audio through the host's PulseAudio (or
+      # PipeWire's pulse server): this plug listens inside the workshop at
+      # the path the snaps' PULSE_SERVER expects. Connect it to the host
+      # socket once after launching (host-side slots are not auto-connected):
+      #   workshop connect audible/spiel-snaps:pulse-native audible/system:pulse-native
+      # LXD cannot create the socket's parent directory, so the SDK's
+      # setup-base creates /run/user/1000/pulse at every boot (systemd-tmpfiles).
+      pulse-native:
+        interface: tunnel
+        endpoint: $XDG_RUNTIME_DIR/pulse/native
+      pulse-config:
+        interface: mount
+        workshop-target: /home/workshop/.config/pulse
+        read-only: true
+  - name: system
+    slots:
+      # The host user's pulse socket; $XDG_RUNTIME_DIR expands on the host.
+      pulse-native:
+        interface: tunnel
+        endpoint: $XDG_RUNTIME_DIR/pulse/native
+
+actions:
+  # Same regression test as the silent workshop, but audible: speech plays
+  # through the tunneled host pulse server. See the README's Testing section
+  # for the one-time tunnel setup.
+  test: tests/test_snap_interfaces.sh --host-audio

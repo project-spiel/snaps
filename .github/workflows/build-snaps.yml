@@ -62,5 +62,37 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.snap.snap_name }}-snap
-          path: ${{ steps.build.outputs.snap }}
+          # Include any components (e.g. piper voice packs) built alongside
+          # the snap; the end-to-end test below installs them from output/snaps.
+          path: |
+            ${{ matrix.snap.snap_dir }}/*.snap
+            ${{ matrix.snap.snap_dir }}/*.comp
           if-no-files-found: error
+
+  test:
+    name: Validate snap install, connections, and speech
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Collect built snaps
+        uses: actions/download-artifact@v4
+        with:
+          path: output/snaps
+          pattern: "*-snap"
+          merge-multiple: true
+
+      # Launch the project's silent workshop (.workshop/silent.yaml): an LXD
+      # container whose base image is prepared by the spiel-snaps SDK's
+      # setup-base hook.
+      - name: Launch workshop
+        uses: canonical/launch-workshop@v1
+        with:
+          workshop: silent
+
+      # Installs the built snaps, connects their slots/plugs, and triggers
+      # speech against a local PulseAudio null sink; see tests/test_snap_interfaces.sh.
+      - name: Run end-to-end test
+        run: workshop run silent test

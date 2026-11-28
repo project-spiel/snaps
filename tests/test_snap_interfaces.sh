@@ -1,79 +1,104 @@
 #!/bin/bash -x
 #
 # Basic regression test for the spiel snaps and their slots/plugs.
+# Runs inside one of the project's Canonical Workshops (see .workshop/),
+# which provide a clean, preconfigured environment: snapd, the base snaps,
+# build tools, and the workshop user's session are set up once by the SDK's
+# setup-base hook (.workshop/spiel-snaps/hooks/setup-base), and Workshop
+# reuses that state on every test run. Reset to it with: workshop restore
+#
+#   workshop run silent test        plays to a local PulseAudio null sink,
+#                                   so no host audio hardware or session
+#                                   is needed; this is what CI runs
+#   workshop run audible test   same test, but audible: speech plays
+#                                   through the host's PulseAudio, which
+#                                   the audible workshop tunnels in
+#
 # Assumes that the orca-spiel and speech-provider-piper snaps (the latter
-# bundling its piper voices as components) have been built and are available
-# in the output/snaps directory.
+# bundling its piper voices as components) have been built and are
+# available in the output/snaps directory, e.g. via:
+#   make SNAPS="speech-provider-piper orca-spiel" build
 #
-# 1. Restore the reusable base container snapshot (creating it via
-#    setup_base_container.sh if it doesn't exist yet), which already has
-#    snapd and dbus configured.
-# 2. Expose host audio (pulseaudio) to the container.
-# 3. Install the orca, piper, and voice snaps.
-# 4. Connect the snaps' slots and plugs.
-# 5. Trigger speech using the spiel binary.
+# 1. Make sure snapd is up; it is socket-activated and may still be
+#    starting right after the workshop itself has (re)started.
+# 2. Make sure a PulseAudio server is reachable at <user runtime
+#    dir>/pulse/native, the path the snaps' PULSE_SERVER expects: either
+#    the audible workshop's tunneled host server (--host-audio), or a
+#    local null-sink daemon started here.
+# 3. Install the orca and piper snaps, connect the snaps' slots and
+#    plugs, and trigger speech using the spiel binary.
 #
-C=spiel-snap-test  # Name of the test container
-SNAPSHOT=base      # Name of the reusable base snapshot
-set -euo pipefail  # Exit on error, unset variable, or failed pipe
+set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-# Create the base container/snapshot if it doesn't exist yet, otherwise
-# restore it to reset the container to a clean, pre-configured state.
-if lxc query "/1.0/instances/$C/snapshots/$SNAPSHOT" >/dev/null 2>&1; then
-  lxc restore $C $SNAPSHOT
-  # Restoring a snapshot leaves the container stopped, so start it back up
-  if [ "$(lxc list $C --format csv -c s)" != "RUNNING" ]; then
-    lxc start $C
-  fi
-else
-  "$SCRIPT_DIR/setup_base_container.sh"
+HOST_AUDIO=false
+if [ "${1:-}" = "--host-audio" ]; then
+  HOST_AUDIO=true
+elif [ -n "${1:-}" ]; then
+  echo "usage: $0 [--host-audio]" >&2
+  exit 2
 fi
 
-# Make sure snapd and the user session manager (needed for XDG_RUNTIME_DIR,
-# D-Bus, and the pulseaudio proxy target directory below) are actually up.
-# `systemctl start` blocks until the unit finishes (re)activating, so this
-# also acts as a readiness barrier: on a freshly booted/restored container
-# these are only auto-started in the background (via socket activation /
-# linger), and racing ahead of them left audio silently non-functional.
-#
-# Immediately after the container itself (re)starts -- e.g. right after a
-# host reboot, when LXD autostarts the container -- the container's own
-# systemd/D-Bus may not have finished initializing yet, so `lxc exec`
-# can race ahead of it: systemctl fails with "Failed to connect to system
-# scope bus via local transport: No such file or directory" until
-# /run/dbus/system_bus_socket exists. This is transient, so retry for a
-# bit instead of failing the whole test run.
+command -v workshopctl >/dev/null 2>&1 || {
+  echo "This test must run inside one of the project's workshops; use: workshop run silent|audible test" >&2
+  exit 1
+}
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/.."
+
+# Environment needed for spiel to find the dbus and pulseaudio sockets (the
+# same variables the setup-base hook exports in /etc/profile.d; repeated
+# here so the test also works from shells that didn't source it).
+USER_RUNTIME_DIR=/run/user/$(id -u)
+export XDG_RUNTIME_DIR="$USER_RUNTIME_DIR/snap.orca-spiel"
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$USER_RUNTIME_DIR/bus"
+
+# Wait for snapd, retrying instead of failing the whole test run.
 tries=0
-until lxc exec $C -- systemctl start snapd.socket snapd user@0.service; do
+until snap changes >/dev/null 2>&1; do
   tries=$((tries + 1))
   if [ "$tries" -ge 30 ]; then
-    echo "Timed out waiting for $C's systemd/D-Bus to become ready" >&2
+    echo "Timed out waiting for snapd to become ready" >&2
     exit 1
   fi
   sleep 1
 done
 
-# Expose host audio to container. This has to happen after the container is
-# running (rather than being baked into the base snapshot) because it binds
-# to a path under /run/user/0, which is tmpfs and doesn't survive a
-# container restart/restore.
-lxc exec $C -- bash -c "mkdir -p /run/user/0/pulse /root/.config/pulse && chmod 0700 /run/user/0"
-HOST_PULSE_COOKIE="${XDG_CONFIG_HOME:-$HOME/.config}/pulse/cookie"
-lxc config device remove $C pulse-native 2>/dev/null || true
-lxc config device add $C pulse-native proxy \
-  listen=unix:/run/user/0/pulse/native \
-  connect=unix:/run/user/$(id -u)/pulse/native \
-  bind=container \
-  uid=0 \
-  gid=0 \
-  mode=0600
-lxc file push "$HOST_PULSE_COOKIE" "$C/root/.config/pulse/cookie"
+# Make sure a PulseAudio server is reachable where the snaps will look for
+# it. pactl connects a full client, so this proves the path the snaps will
+# take actually works.
+if [ "$HOST_AUDIO" = true ]; then
+  # The audible workshop tunnels the host's pulse server in; its socket
+  # needs a one-time setup (see the README's Testing section).
+  if ! XDG_RUNTIME_DIR="$USER_RUNTIME_DIR" pactl info >/dev/null 2>&1; then
+    echo "No reachable PulseAudio server at $USER_RUNTIME_DIR/pulse/native" >&2
+    echo "(the audible workshop's pulse tunnel isn't set up; see the README's Testing section, or run the test in the silent workshop)" >&2
+    exit 1
+  fi
+elif ! XDG_RUNTIME_DIR="$USER_RUNTIME_DIR" pactl info >/dev/null 2>&1; then
+  # Start a local PulseAudio daemon with a null sink as the playback
+  # target: no host audio hardware or session is needed, so the test also
+  # works in CI. XDG_RUNTIME_DIR was set to the snap-specific directory
+  # above, so point the daemon back at the user's runtime dir.
+  XDG_RUNTIME_DIR="$USER_RUNTIME_DIR" pulseaudio --daemonize --exit-idle-time=-1 \
+    -n \
+    --load='module-null-sink sink_name=spiel-test sink_properties=device.description="spiel-test"' \
+    --load='module-native-protocol-unix'
+fi
+
+# Uninstall any previous copies of the test snaps: reinstalling a local
+# component with unchanged content over its existing revision fails in
+# snapd. `snap remove` also leaks the seccomp profiles of the snaps'
+# component hooks, and snapd intermittently fails to regenerate the
+# stale profiles on reinstall, so clear them out too and give every run
+# the same fresh-install state that the old test got by restoring the
+# container snapshot.
+for snap_name in orca-spiel speech-provider-piper; do
+  sudo snap remove --purge "$snap_name" 2>/dev/null || true
+  sudo find /var/lib/snapd/seccomp/bpf -maxdepth 1 -type f \
+    \( -name "snap.$snap_name.*" -o -name "snap.$snap_name+*" \) \
+    -delete 2>/dev/null || true
+done
 
 # Run Makefile targets in the container
-lxc file push --recursive * $C/root
-lxc exec $C -- bash -lc "make \
-  SNAPS=\"speech-provider-piper orca-spiel\" \
-  install connect speak
-"
+make SNAPS="speech-provider-piper orca-spiel" install connect speak

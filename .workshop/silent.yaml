@@ -1,0 +1,13 @@
+name: silent
+base: ubuntu@26.04
+sdks:
+  - name: project-spiel-snaps
+
+actions:
+  # End-to-end regression test for the snaps and their slots/plugs; see
+  # tests/test_snap_interfaces.sh. Snaps must already have been built into
+  # output/snaps, e.g. with:
+  #   make SNAPS="speech-provider-piper orca-spiel" build
+  # Speech plays to a local null-sink PulseAudio inside the workshop, so no
+  # host audio hardware or session is needed; this is the workshop CI runs.
+  test: tests/test_snap_interfaces.sh
