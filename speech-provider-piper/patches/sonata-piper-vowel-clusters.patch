@@ -1,0 +1,119 @@
+# Support for current piper voice configs in sonata-piper
+#
+# Voice configs published on huggingface for the retrained piper voices
+# (piper_version >= 1.5) declare a `vowel_clusters` field and carry
+# multi-codepoint keys ("aɪ", "oʊ", ...) in phoneme_id_map for the
+# diphthong tokens those models were trained with. sonata-piper
+# previously:
+#
+#   1. required the long-gone `phoneme_map` field, so raw configs failed
+#      to deserialize at all (worked around in the snap by rewriting the
+#      configs with jq, which also dropped the diphthong keys and made
+#      the models pronounce every diphthong as its two component
+#      vowels), and
+#   2. looked up phoneme ids per UTF-8 codepoint, and omitted the pad
+#      id after BOS, diverging from every piper implementation.
+#
+# This patch, against the sonata revision pinned by speech-provider-
+# piper's Cargo.lock (eeejay/sonata 45ba1a7), makes ModelConfig parse
+# raw configs (phoneme_map now optional) and tokenizes phonemes the
+# same way piper does: split into codepoints, then merge adjacent
+# codepoints matching a declared vowel cluster, so the diphthong's own
+# id is used; also emit the pad id after BOS. The result is
+# byte-identical phoneme id sequences to piper 1.8.0 for the voices
+# tested (en_US-amy-medium, pt_BR-faber-medium, nl_NL-pim-medium).
+diff --git a/sonata/models/piper/src/lib.rs b/sonata/models/piper/src/lib.rs
+index 7595ffc..c5c20cc 100644
+--- a/sonata/models/piper/src/lib.rs
++++ b/sonata/models/piper/src/lib.rs
+@@ -17,9 +17,45 @@ use std::sync::{Arc, RwLock};
+ 
+ const MIN_CHUNK_SIZE: isize = 44;
+ const MAX_CHUNK_SIZE: usize = 1024;
+-const BOS: char = '^';
+-const EOS: char = '$';
+-const PAD: char = '_';
++const BOS: &str = "^";
++const EOS: &str = "$";
++const PAD: &str = "_";
++
++// Tokenize an espeak IPA string the same way piper does: split it into
++// UTF-8 codepoints, then merge adjacent codepoints that form one of the
++// vowel clusters declared in the voice config (e.g. "a"+"ɪ" -> "aɪ") so
++// that the diphthong's own id is used. Retrained piper voices expect
++// these merged tokens; older voices declare no clusters and are looked
++// up per codepoint as before.
++fn split_and_merge_vowel_clusters(phonemes: &str, clusters: &[Vec<String>]) -> Vec<String> {
++    let chars: Vec<char> = phonemes.chars().collect();
++    let max_len = clusters.iter().map(Vec::len).max().unwrap_or(0);
++    let cluster_strs: Vec<String> = clusters.iter().map(|c| c.join("")).collect();
++    let mut tokens: Vec<String> = Vec::with_capacity(chars.len());
++    let mut i = 0;
++    while i < chars.len() {
++        let mut matched: Option<(usize, String)> = None;
++        let hi = max_len.min(chars.len() - i);
++        for n in (2..=hi).rev() {
++            let candidate: String = chars[i..i + n].iter().collect();
++            if cluster_strs.iter().any(|s| *s == candidate) {
++                matched = Some((n, candidate));
++                break;
++            }
++        }
++        match matched {
++            Some((n, token)) => {
++                tokens.push(token);
++                i += n;
++            }
++            None => {
++                tokens.push(chars[i].to_string());
++                i += 1;
++            }
++        }
++    }
++    tokens
++}
+ 
+ #[inline(always)]
+ fn reversed_mapping<K, V>(input: &HashMap<K, V>) -> HashMap<V, K>
+@@ -152,9 +188,11 @@ pub struct ModelConfig {
+     inference: InferenceConfig,
+     #[allow(dead_code)]
+     num_symbols: u32,
++    #[serde(default)]
+     #[allow(dead_code)]
+     phoneme_map: HashMap<i64, char>,
+-    phoneme_id_map: HashMap<char, Vec<i64>>,
++    phoneme_id_map: HashMap<String, Vec<i64>>,
++    vowel_clusters: Option<Vec<Vec<String>>>,
+ }
+ 
+ #[derive(Debug, Clone, Default)]
+@@ -172,9 +210,9 @@ trait VitsModelCommons {
+     fn get_tashkeel_engine(&self) -> Option<&libtashkeel_base::DynamicInferenceEngine>;
+     fn get_meta_ids(&self) -> (i64, i64, i64) {
+         let config = self.get_config();
+-        let pad_id = *config.phoneme_id_map.get(&PAD).unwrap().first().unwrap();
+-        let bos_id = *config.phoneme_id_map.get(&BOS).unwrap().first().unwrap();
+-        let eos_id = *config.phoneme_id_map.get(&EOS).unwrap().first().unwrap();
++        let pad_id = *config.phoneme_id_map.get(PAD).unwrap().first().unwrap();
++        let bos_id = *config.phoneme_id_map.get(BOS).unwrap().first().unwrap();
++        let eos_id = *config.phoneme_id_map.get(EOS).unwrap().first().unwrap();
+         (pad_id, bos_id, eos_id)
+     }
+     fn language(&self) -> Option<String> {
+@@ -239,8 +277,13 @@ trait VitsModelCommons {
+         let config = self.get_config();
+         let mut phoneme_ids: Vec<i64> = Vec::with_capacity((phonemes.len() + 1) * 2);
+         phoneme_ids.push(bos_id);
+-        for phoneme in phonemes.chars() {
+-            if let Some(id) = config.phoneme_id_map.get(&phoneme) {
++        phoneme_ids.push(pad_id);
++        let tokens = split_and_merge_vowel_clusters(
++            phonemes,
++            config.vowel_clusters.as_deref().unwrap_or(&[]),
++        );
++        for phoneme in tokens {
++            if let Some(id) = config.phoneme_id_map.get(phoneme.as_str()) {
+                 phoneme_ids.push(*id.first().unwrap());
+                 phoneme_ids.push(pad_id);
+             }

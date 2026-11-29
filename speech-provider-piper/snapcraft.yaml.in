@@ -20,7 +20,9 @@ apps:
     daemon-scope: user
     activates-on: [speech-provider]
     environment:
-      ESPEAK_DATA_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/espeak-ng-data
+      # espeak-ng appends "espeak-ng-data" to this path; the matching data
+      # snapshot is staged by the espeak-ng-data part
+      ESPEAK_DATA_PATH: $SNAP/usr/share/piper
       LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/pulseaudio:$LD_LIBRARY_PATH
     plugs:
       - audio-playback
@@ -46,6 +48,28 @@ parts:
       - python3-tap
       - gi-docgen
 
+  # espeak-ng data matching the piper voices: the retrained voices on
+  # huggingface were trained against the newer phoneme inventory shipped
+  # by piper1-gpl (e.g. pt-BR "ɐ" where the distro's espeak-ng-data
+  # package still produces "æ"), so phonemization must use the same data
+  # snapshot as the reference piper. Staged under share/piper because the
+  # distro espeak-ng-data (pulled in via libespeak-ng1) occupies the
+  # default location; the app's ESPEAK_DATA_PATH points at its parent.
+  espeak-ng-data:
+    plugin: nil
+    build-packages:
+      - ca-certificates
+      - curl
+      - unzip
+    override-build: |
+      curl -L --fail --retry 3 -o "$CRAFT_PART_SRC/piper-tts.whl" \
+        "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.8.0/piper_tts-1.8.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl"
+      unzip -q "$CRAFT_PART_SRC/piper-tts.whl" 'piper/espeak-ng-data/*' \
+        -d "$CRAFT_PART_SRC/piper-tts"
+      mkdir -p "$CRAFT_PART_INSTALL/usr/share/piper"
+      mv "$CRAFT_PART_SRC/piper-tts/piper/espeak-ng-data" \
+        "$CRAFT_PART_INSTALL/usr/share/piper/espeak-ng-data"
+
   speech-provider-piper:
     plugin: meson
     source: https://github.com/project-spiel/speech-provider-piper.git
@@ -56,11 +80,13 @@ parts:
       - rustup
     build-packages:
       - cmake
+      - jq
       - libclang-dev
       - libespeak-ng-dev
+      - patch
     stage-packages:
-      # Piper requires espeak-ng-data for phoneme generation
-      - espeak-ng-data
+      # Runtime espeak-ng library; the espeak-ng-data snapshot matching the
+      # retrained voices comes from the espeak-ng-data part above.
       - libespeak-ng1
       - libpulse0
     build-environment:
@@ -78,4 +104,20 @@ parts:
       rustup default "$RUSTUP_TOOLCHAIN"
       rustc --version
       cargo --version
+      # Patch the sonata revision pinned by Cargo.lock before building:
+      # current piper voice configs need sonata-piper changes that are
+      # not in that pin (see patches/ for details and the verification
+      # against piper's own phoneme id output).
+      cargo fetch --manifest-path "$CRAFT_PART_SRC/Cargo.toml" --locked
+      sonata_checkout_dir="$(cargo metadata --format-version 1 --locked \
+        --manifest-path "$CRAFT_PART_SRC/Cargo.toml" \
+        | jq -r '.packages[] | select(.name == "sonata-piper") | .manifest_path
+                | rtrimstr("/Cargo.toml") | rtrimstr("/sonata/models/piper")')"
+      # cargo reuses a previously fetched checkout, so skip the patch when
+      # it is already applied to it
+      if ! grep -q "vowel_clusters" \
+          "$sonata_checkout_dir/sonata/models/piper/src/lib.rs"; then
+        patch -d "$sonata_checkout_dir" -p1 \
+          < "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/patches/sonata-piper-vowel-clusters.patch"
+      fi
       craftctl default

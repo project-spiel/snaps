@@ -65,10 +65,10 @@ it-IT:
 #  test_phrase: 다람쥐 헌 쳇바퀴에 타고파
 #  voices:
 #    - kss-medium
-#nl-NL:
-#  test_phrase: Pa's wijze lynx bezag vroom het fikse aquaduct.
-#  voices:
-#    - pim-medium
+nl-NL:
+  test_phrase: Pa's wijze lynx bezag vroom het fikse aquaduct.
+  voices:
+    - pim-medium
 no-NO:
   test_phrase: Vår sære Zulu fra badeøya spilte jazz og quickstep i min taxi.
   voices:
@@ -77,11 +77,10 @@ pl-PL:
   test_phrase: Pchnąć w tę łódź jeża lub ośm skrzyń fig.
   voices:
     - gosia-medium
-#FIXME does not work
-#pt-BR:
-#  test_phrase: Um pequeno jabuti xereta viu dez cegonhas felizes.
-#  voices:
-#    - faber-medium
+pt-BR:
+  test_phrase: Um pequeno jabuti xereta viu dez cegonhas felizes.
+  voices:
+    - faber-medium
 ro-RO:
   test_phrase: Muzicologă în bej vând whisky și tequila, preț fix.
   voices:

@@ -23,7 +23,9 @@ apps:
     daemon-scope: user
     activates-on: [speech-provider]
     environment:
-      ESPEAK_DATA_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/espeak-ng-data
+      # espeak-ng appends "espeak-ng-data" to this path; the matching data
+      # snapshot is staged by the espeak-ng-data part
+      ESPEAK_DATA_PATH: $SNAP/usr/share/piper
       LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/pulseaudio:$LD_LIBRARY_PATH
     plugs:
       - audio-playback
@@ -49,6 +51,28 @@ parts:
       - python3-tap
       - gi-docgen
 
+  # espeak-ng data matching the piper voices: the retrained voices on
+  # huggingface were trained against the newer phoneme inventory shipped
+  # by piper1-gpl (e.g. pt-BR "ɐ" where the distro's espeak-ng-data
+  # package still produces "æ"), so phonemization must use the same data
+  # snapshot as the reference piper. Staged under share/piper because the
+  # distro espeak-ng-data (pulled in via libespeak-ng1) occupies the
+  # default location; the app's ESPEAK_DATA_PATH points at its parent.
+  espeak-ng-data:
+    plugin: nil
+    build-packages:
+      - ca-certificates
+      - curl
+      - unzip
+    override-build: |
+      curl -L --fail --retry 3 -o "$CRAFT_PART_SRC/piper-tts.whl" \
+        "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.8.0/piper_tts-1.8.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl"
+      unzip -q "$CRAFT_PART_SRC/piper-tts.whl" 'piper/espeak-ng-data/*' \
+        -d "$CRAFT_PART_SRC/piper-tts"
+      mkdir -p "$CRAFT_PART_INSTALL/usr/share/piper"
+      mv "$CRAFT_PART_SRC/piper-tts/piper/espeak-ng-data" \
+        "$CRAFT_PART_INSTALL/usr/share/piper/espeak-ng-data"
+
   speech-provider-piper:
     plugin: meson
     source: https://github.com/project-spiel/speech-provider-piper.git
@@ -59,11 +83,13 @@ parts:
       - rustup
     build-packages:
       - cmake
+      - jq
       - libclang-dev
       - libespeak-ng-dev
+      - patch
     stage-packages:
-      # Piper requires espeak-ng-data for phoneme generation
-      - espeak-ng-data
+      # Runtime espeak-ng library; the espeak-ng-data snapshot matching the
+      # retrained voices comes from the espeak-ng-data part above.
       - libespeak-ng1
       - libpulse0
     build-environment:
@@ -81,6 +107,22 @@ parts:
       rustup default "$RUSTUP_TOOLCHAIN"
       rustc --version
       cargo --version
+      # Patch the sonata revision pinned by Cargo.lock before building:
+      # current piper voice configs need sonata-piper changes that are
+      # not in that pin (see patches/ for details and the verification
+      # against piper's own phoneme id output).
+      cargo fetch --manifest-path "$CRAFT_PART_SRC/Cargo.toml" --locked
+      sonata_checkout_dir="$(cargo metadata --format-version 1 --locked \
+        --manifest-path "$CRAFT_PART_SRC/Cargo.toml" \
+        | jq -r '.packages[] | select(.name == "sonata-piper") | .manifest_path
+                | rtrimstr("/Cargo.toml") | rtrimstr("/sonata/models/piper")')"
+      # cargo reuses a previously fetched checkout, so skip the patch when
+      # it is already applied to it
+      if ! grep -q "vowel_clusters" \
+          "$sonata_checkout_dir/sonata/models/piper/src/lib.rs"; then
+        patch -d "$sonata_checkout_dir" -p1 \
+          < "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/patches/sonata-piper-vowel-clusters.patch"
+      fi
       craftctl default
 
   voices-cs-cz-jirka-medium:
@@ -413,6 +455,28 @@ parts:
       meta/hooks/install: (component/voices-it-it-paola-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-it-it-paola-medium)/meta/hooks/post-refresh
 
+  voices-nl-nl-pim-medium:
+    plugin: dump
+    source: ./component-base
+    build-packages:
+      - curl
+      - ca-certificates
+    override-build: |
+      craftctl default
+      set -eu
+      mkdir -p "$CRAFT_PART_INSTALL/nl_NL-pim-medium"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/nl_NL-pim-medium/nl_NL-pim-medium.onnx" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/nl_NL-pim-medium/nl_NL-pim-medium.onnx.json" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx.json"
+    organize:
+      nl_NL-pim-medium/nl_NL-pim-medium.onnx: (component/voices-nl-nl-pim-medium)/nl_NL-pim-medium.onnx
+      nl_NL-pim-medium/nl_NL-pim-medium.onnx.json: (component/voices-nl-nl-pim-medium)/nl_NL-pim-medium.onnx.json
+      meta/hooks/install: (component/voices-nl-nl-pim-medium)/meta/hooks/install
+      meta/hooks/post-refresh: (component/voices-nl-nl-pim-medium)/meta/hooks/post-refresh
+
   voices-no-no-talesyntese-medium:
     plugin: dump
     source: ./component-base
@@ -456,6 +520,28 @@ parts:
       pl_PL-gosia-medium/pl_PL-gosia-medium.onnx.json: (component/voices-pl-pl-gosia-medium)/pl_PL-gosia-medium.onnx.json
       meta/hooks/install: (component/voices-pl-pl-gosia-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-pl-pl-gosia-medium)/meta/hooks/post-refresh
+
+  voices-pt-br-faber-medium:
+    plugin: dump
+    source: ./component-base
+    build-packages:
+      - curl
+      - ca-certificates
+    override-build: |
+      craftctl default
+      set -eu
+      mkdir -p "$CRAFT_PART_INSTALL/pt_BR-faber-medium"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/pt_BR-faber-medium/pt_BR-faber-medium.onnx" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/pt_BR-faber-medium/pt_BR-faber-medium.onnx.json" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json"
+    organize:
+      pt_BR-faber-medium/pt_BR-faber-medium.onnx: (component/voices-pt-br-faber-medium)/pt_BR-faber-medium.onnx
+      pt_BR-faber-medium/pt_BR-faber-medium.onnx.json: (component/voices-pt-br-faber-medium)/pt_BR-faber-medium.onnx.json
+      meta/hooks/install: (component/voices-pt-br-faber-medium)/meta/hooks/install
+      meta/hooks/post-refresh: (component/voices-pt-br-faber-medium)/meta/hooks/post-refresh
 
   voices-ro-ro-mihai-medium:
     plugin: dump
@@ -681,6 +767,15 @@ components:
       install: {}
       post-refresh: {}
 
+  voices-nl-nl-pim-medium:
+    type: standard
+    summary: nl-NL pim voice for Piper
+    description: nl-NL pim voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+
   voices-no-no-talesyntese-medium:
     type: standard
     summary: no-NO talesyntese voice for Piper
@@ -694,6 +789,15 @@ components:
     type: standard
     summary: pl-PL gosia voice for Piper
     description: pl-PL gosia voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+
+  voices-pt-br-faber-medium:
+    type: standard
+    summary: pt-BR faber voice for Piper
+    description: pt-BR faber voice for Piper
     version: '0.1'
     hooks:
       install: {}
