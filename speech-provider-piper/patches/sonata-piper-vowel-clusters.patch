@@ -7,10 +7,7 @@
 # previously:
 #
 #   1. required the long-gone `phoneme_map` field, so raw configs failed
-#      to deserialize at all (worked around in the snap by rewriting the
-#      configs with jq, which also dropped the diphthong keys and made
-#      the models pronounce every diphthong as its two component
-#      vowels), and
+#      to deserialize at all, and
 #   2. looked up phoneme ids per UTF-8 codepoint, and omitted the pad
 #      id after BOS, diverging from every piper implementation.
 #
