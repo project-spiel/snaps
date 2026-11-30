@@ -41,7 +41,8 @@ manifest comes from that catalog and `snapcraft.yaml.in`. Install the jq-based
 `./speech-provider-piper/generate_snapcraft.sh` and commit the regenerated
 `speech-provider-piper/snapcraft.yaml`. Invalid input leaves the existing manifest
 unchanged. The build targets also regenerate it when the inputs change, and CI
-checks that the committed manifest is up to date.
+checks that the committed manifest is up to date with
+`workshop run silent check-manifest` (see Testing).
 
 ## Testing
 

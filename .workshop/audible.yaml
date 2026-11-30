@@ -9,7 +9,9 @@ sdks:
       # socket once after launching (host-side slots are not auto-connected):
       #   workshop connect audible/spiel-snaps:pulse-native audible/system:pulse-native
       # LXD cannot create the socket's parent directory, so the SDK's
-      # setup-base creates /run/user/1000/pulse at every boot (systemd-tmpfiles).
+      # setup-base creates /run/user/1000/pulse from the workshop user's
+      # session manager at every boot (a system tmpfiles.d rule wouldn't
+      # survive the session manager's tmpfs over /run/user/1000).
       pulse-native:
         interface: tunnel
         endpoint: $XDG_RUNTIME_DIR/pulse/native

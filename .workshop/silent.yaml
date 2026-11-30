@@ -4,6 +4,17 @@ sdks:
   - name: project-spiel-snaps
 
 actions:
+  # Checks that the committed speech-provider-piper/snapcraft.yaml is what
+  # generate_snapcraft.sh produces from the current voices.yaml; see
+  # tests/check_piper_manifest.sh. yq comes from the SDK's setup-base hook.
+  check-manifest: tests/check_piper_manifest.sh
+
+  # Discovers the repo's snap projects (directories containing a
+  # snapcraft.yaml) and prints them as the JSON array the CI workflow's build
+  # matrix consumes; see tests/discover_snaps.sh. jq comes from the SDK's
+  # setup-base hook.
+  discover-snaps: tests/discover_snaps.sh
+
   # End-to-end regression test for the snaps and their slots/plugs; see
   # tests/test_snap_interfaces.sh. Snaps must already have been built into
   # output/snaps, e.g. with:
