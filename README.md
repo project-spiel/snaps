@@ -68,11 +68,23 @@ make SNAPS="speech-provider-piper orca-spiel" build
 workshop run audible test
 ```
 
-Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks, and `workshop restore <name>` to reset a workshop to its freshly-set-up base state. Inside a workshop shell, the test is also available as `make test`.
+Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks, and `workshop restore <name>` to reset a workshop to its freshly-set-up base state.
 
-### Testing a subset of voices
+### Speaking voices
 
-By default the test speaks every piper voice, one per locale in `speech-provider-piper/voices.yaml`. To test only certain languages (or a single voice), pass a subset via the `PIPER_VOICES` make variable; it also works from outside the workshop, via `workshop run --env`:
+The workshops have a `speak` action that speaks test phrases with piper voices (installing each voice's snap component on demand), without the test's install/connect steps. With no arguments it speaks every voice in `speech-provider-piper/voices.yaml`; pass voice identifiers (as shown by `orca-spiel.spiel -V`) to speak a subset:
+
+```bash
+workshop run silent speak en_GB-alan-medium fr_FR-siwis-medium
+```
+
+The same script backs `make speak-speech-provider-piper`, which speaks on the host itself; there `PIPER_VOICES` selects the subset:
+
+```bash
+make PIPER_VOICES="en_GB-alan-medium fr_FR-siwis-medium" speak
+```
+
+By default the test action also speaks every piper voice, one per locale in `speech-provider-piper/voices.yaml`. To have it test only certain languages (or a single voice), pass a subset via the `PIPER_VOICES` make variable; it also works from outside the workshop, via `workshop run --env`:
 
 ```bash
 workshop run --env PIPER_VOICES="en_GB-alan-medium fr_FR-siwis-medium" audible test

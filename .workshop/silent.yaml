@@ -6,19 +6,37 @@ sdks:
 actions:
   # Checks that the committed speech-provider-piper/snapcraft.yaml is what
   # generate_snapcraft.sh produces from the current voices.yaml; see
-  # tests/check_piper_manifest.sh. yq comes from the SDK's setup-base hook.
-  check-manifest: tests/check_piper_manifest.sh
+  # tasks/check_piper_manifest.sh. yq comes from the SDK's setup-base hook.
+  check-manifest: tasks/check_piper_manifest.sh
 
   # Discovers the repo's snap projects (directories containing a
   # snapcraft.yaml) and prints them as the JSON array the CI workflow's build
-  # matrix consumes; see tests/discover_snaps.sh. jq comes from the SDK's
+  # matrix consumes; see tasks/discover_snaps.sh. jq comes from the SDK's
   # setup-base hook.
-  discover-snaps: tests/discover_snaps.sh
+  discover-snaps: tasks/discover_snaps.sh
+
+  # Speaks test phrases with piper voices, installing each voice's snap
+  # component on demand; see tasks/speak_piper_voices.py. The snaps must
+  # already be installed and connected (the test action does that, or
+  # `make SNAPS=... install connect`), and the components must have been
+  # built into output/snaps (make speech-provider-piper-snap). With no
+  # arguments every voice in speech-provider-piper/voices.yaml is spoken:
+  #   workshop run silent speak
+  #   workshop run silent speak en_GB-alan-medium fr_FR-siwis-medium
+  speak: tasks/speak_piper_voices.py "$@"
+
+  # Uploads the speech-provider-piper snap and its voice components to the
+  # Snap Store; see tasks/upload_piper.sh. Needs a snap built into
+  # output/snaps (make speech-provider-piper-snap), the snapcraft snap (the
+  # SDK's setup-base installs it), and Snap Store credentials inside the
+  # workshop (run `snapcraft login` once in a `workshop shell`):
+  #   workshop run silent upload
+  upload: tasks/upload_piper.sh
 
   # End-to-end regression test for the snaps and their slots/plugs; see
-  # tests/test_snap_interfaces.sh. Snaps must already have been built into
+  # tasks/test_snap_interfaces.sh. Snaps must already have been built into
   # output/snaps, e.g. with:
   #   make SNAPS="speech-provider-piper orca-spiel" build
   # Speech plays to a local null-sink PulseAudio inside the workshop, so no
   # host audio hardware or session is needed; this is the workshop CI runs.
-  test: tests/test_snap_interfaces.sh
+  test: tasks/test_snap_interfaces.sh

@@ -4,7 +4,7 @@
 # spiel snaps, run as root when the workshop is launched (or when this
 # SDK's revision changes). Workshop snapshots the result and reuses it on
 # every subsequent launch, so this plays the role of the old
-# tests/setup_base_container.sh with its manually-created LXD snapshot:
+# tasks/setup_base_container.sh with its manually-created LXD snapshot:
 # the expensive setup (apt/snap downloads) happens once, not per test run.
 #
 set -euo pipefail
@@ -21,12 +21,15 @@ systemctl start snapd
 snap set system experimental.user-daemons=true
 # Install some large base snaps to avoid downloading them during the test
 snap install snapd core26
+# The silent workshop's upload action (workshop run silent upload) publishes
+# speech-provider-piper to the Snap Store
+snap install snapcraft --classic
 
 # Environment variables needed for spiel to find the dbus and pulseaudio
 # sockets. Snaps run with a snap-specific XDG_RUNTIME_DIR one level below
 # the user's runtime dir -- the location PULSE_SERVER in the snapcraft.yaml
 # files expects the pulse socket relative to -- so make login shells use it
-# too (see tests/test_snap_interfaces.sh for the pulse socket setup).
+# too (see tasks/test_snap_interfaces.sh for the pulse socket setup).
 cat >/etc/profile.d/spiel-env.sh <<'EOF'
 export XDG_RUNTIME_DIR=/run/user/1000/snap.orca-spiel
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
