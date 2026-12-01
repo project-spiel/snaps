@@ -4,10 +4,10 @@
 # snapcraft.yaml, printed as a single-line JSON array of {snap_dir, snap_name}
 # objects on stdout; everything else goes to stderr, so the JSON can be
 # captured with command substitution. CI runs it as the silent workshop's
-# discover-snaps action to define the workflow's build matrix; the Makefile's
-# SNAPS variable discovers the same set for local builds.
+# discover-snaps action to define the workflow's build matrix; the other
+# tasks' scripts discover the same set for their default arguments.
 #
-#   workshop run silent discover-snaps
+#   workshop run ci discover-snaps
 #
 set -euo pipefail
 

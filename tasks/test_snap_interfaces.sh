@@ -17,7 +17,7 @@
 # Assumes that the orca-spiel and speech-provider-piper snaps (the latter
 # bundling its piper voices as components) have been built and are
 # available in the output/snaps directory, e.g. via:
-#   make SNAPS="speech-provider-piper orca-spiel" build
+#   tasks/build_snaps.sh speech-provider-piper orca-spiel
 #
 # 1. Make sure snapd is up; it is socket-activated and may still be
 #    starting right after the workshop itself has (re)started.
@@ -100,5 +100,10 @@ for snap_name in orca-spiel speech-provider-piper; do
     -delete 2>/dev/null || true
 done
 
-# Run Makefile targets in the container
-make SNAPS="speech-provider-piper orca-spiel" install connect speak
+# Install the snaps; the install action enables the user-daemons feature
+# flag the speech providers need and installs orca-spiel in devmode. Then
+# connect the speech provider to orca (the one connection the speech flow
+# needs), and speak with every piper voice (PIPER_VOICES selects a subset).
+tasks/install_snaps.sh speech-provider-piper orca-spiel
+sudo snap connect orca-spiel:speech-provider-piper speech-provider-piper:speech-provider
+tasks/speak_piper_voices.py

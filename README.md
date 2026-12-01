@@ -8,32 +8,24 @@ There are snap configurations for:
 3. [spiel-it](https://github.com/project-spiel/spiel-it)
 4. [Orca](https://gitlab.gnome.org/GNOME/orca), specifically a development build with experimental spiel support enabled.
 
-## Usage
+## Using this repository
+
+Tasks fall into three groups:
+1. Building and publishing run as `make` targets that invoke Snapcraft commands.
+2. Testing the artifacts run in the project's `silent` or `audible` workshops (see [Testing](#testing)).
+3. CI tasks (manifest check and snap discovery) run in the project's `ci` workshop.
 
 Build and install spiel-enabled orca and the piper speech provider (which bundles its voices as snap components), and play some audio to test:
 ```bash
-make SNAPS="speech-provider-piper orca-spiel" \
-  build install connect speak
+make SNAPS="speech-provider-piper orca-spiel" build
+workshop launch audible
+workshop connect audible/spiel-snaps:pulse-native audible/system:pulse-native
+workshop run audible install speech-provider-piper orca-spiel
+workshop run audible speak en_GB-alan-medium fr_FR-siwis-medium
 ```
 
-## Managing speech providers and voices
+Snap names are the directories containing a `snapcraft.yaml` file; make's build and clean targets, and every workshop action that takes snap names, act on all of them when none are given.
 
-View installed voices and speech providers:
-```bash
-$ orca-spiel.spiel -V
-NAME                      LANGUAGES  IDENTIFIER PROVIDER
-amy                       en-US      en-US.amy-medium ai.piper.Speech.Provider
-
-$ orca-spiel.spiel -P
-NAME                           IDENTIFIER
-Piper                          ai.piper.Speech.Provider
-```
-### Installing a packaged voice
-Each voice is packaged as a snap component bundled with speech-provider-piper. To install one, install it alongside (or after) the main snap:
-```bash
-$ sudo snap install --dangerous ./output/snaps/speech-provider-piper_0.1_amd64.snap
-$ sudo snap install --dangerous ./output/snaps/speech-provider-piper+voices-es-mx-claude-high_0.1.comp
-```
 ### Packaging a new voice
 Adding a new voice involves editing `speech-provider-piper/voices.yaml`. The
 manifest comes from that catalog and `snapcraft.yaml.in`. Install the jq-based
@@ -42,7 +34,10 @@ manifest comes from that catalog and `snapcraft.yaml.in`. Install the jq-based
 `speech-provider-piper/snapcraft.yaml`. Invalid input leaves the existing manifest
 unchanged. The build targets also regenerate it when the inputs change, and CI
 checks that the committed manifest is up to date with
-`workshop run silent check-manifest` (see Testing).
+`workshop run ci check-manifest` (see Testing). To publish an updated
+speech-provider-piper and its voice components to the Snap Store, run
+`make upload-speech-provider-piper` (requires Snap Store credentials on the
+host: `snapcraft login`).
 
 ## Testing
 
@@ -68,7 +63,7 @@ make SNAPS="speech-provider-piper orca-spiel" build
 workshop run audible test
 ```
 
-Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks, and `workshop restore <name>` to reset a workshop to its freshly-set-up base state.
+Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks, and `workshop restore <name>` to reset a workshop to its freshly-set-up base state. Inside a workshop shell, the actions' scripts live in `tasks/`.
 
 ### Speaking voices
 
@@ -78,13 +73,7 @@ The workshops have a `speak` action that speaks test phrases with piper voices (
 workshop run silent speak en_GB-alan-medium fr_FR-siwis-medium
 ```
 
-The same script backs `make speak-speech-provider-piper`, which speaks on the host itself; there `PIPER_VOICES` selects the subset:
-
-```bash
-make PIPER_VOICES="en_GB-alan-medium fr_FR-siwis-medium" speak
-```
-
-By default the test action also speaks every piper voice, one per locale in `speech-provider-piper/voices.yaml`. To have it test only certain languages (or a single voice), pass a subset via the `PIPER_VOICES` make variable; it also works from outside the workshop, via `workshop run --env`:
+By default the test action also speaks every piper voice, one per locale in `speech-provider-piper/voices.yaml`. To have it test only certain languages (or a single voice), pass a subset via the `PIPER_VOICES` environment variable, from outside the workshop via `workshop run --env` (the `speak` action takes the voices as plain arguments instead):
 
 ```bash
 workshop run --env PIPER_VOICES="en_GB-alan-medium fr_FR-siwis-medium" audible test
@@ -97,3 +86,26 @@ The snap structure closely follows the intended architecture of Spiel services.
 Each speech provider runs in its own strictly-confined snap, and exposes a D-Bus service for communication. Spiel client apps like orca can find speech providers and voices through D-Bus service discovery. Speech providers are automatically started via D-Bus service activation.
 
 Voices are downloaded from the [rhaspy/piper-voices repo](https://huggingface.co/rhasspy/piper-voices) on Hugging Face. Each voice is packaged as its own snap component bundled with speech-provider-piper, and can be selectively installed.
+
+
+## Using the snaps
+
+### Installing a packaged voice
+Each voice is packaged as a snap component bundled with speech-provider-piper. To install one, install it alongside (or after) the main snap:
+```bash
+$ sudo snap install --dangerous ./output/snaps/speech-provider-piper_0.1_amd64.snap
+$ sudo snap install --dangerous ./output/snaps/speech-provider-piper+voices-es-mx-claude-high_0.1.comp
+```
+
+### Managing speech providers and voices
+
+View installed voices and speech providers:
+```bash
+$ orca-spiel.spiel -V
+NAME                      LANGUAGES  IDENTIFIER PROVIDER
+amy                       en-US      en-US.amy-medium ai.piper.Speech.Provider
+
+$ orca-spiel.spiel -P
+NAME                           IDENTIFIER
+Piper                          ai.piper.Speech.Provider
+```

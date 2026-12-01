@@ -20,17 +20,17 @@ jobs:
       - name: Launch workshop
         uses: canonical/launch-workshop@v1
         with:
-          workshop: silent
+          workshop: ci
 
       - name: Check Piper voice manifest
-        run: workshop run silent check-manifest
+        run: workshop run ci check-manifest
 
       - name: Discover directories with snapcraft.yaml
         id: discover
         shell: bash
         run: |
           set -euo pipefail
-          snap_projects="$(workshop run silent discover-snaps)"
+          snap_projects="$(workshop run ci discover-snaps)"
           echo "snap_projects=$snap_projects" >> "$GITHUB_OUTPUT"
 
   build:
@@ -88,6 +88,6 @@ jobs:
           workshop: silent
 
       # Installs the built snaps, connects their slots/plugs, and triggers
-      # speech against a local PulseAudio null sink; see tests/test_snap_interfaces.sh.
+      # speech against a local PulseAudio null sink; see tasks/test_snap_interfaces.sh.
       - name: Run end-to-end test
         run: workshop run silent test

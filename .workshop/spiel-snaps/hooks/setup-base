@@ -21,9 +21,6 @@ systemctl start snapd
 snap set system experimental.user-daemons=true
 # Install some large base snaps to avoid downloading them during the test
 snap install snapd core26
-# The silent workshop's upload action (workshop run silent upload) publishes
-# speech-provider-piper to the Snap Store
-snap install snapcraft --classic
 
 # Environment variables needed for spiel to find the dbus and pulseaudio
 # sockets. Snaps run with a snap-specific XDG_RUNTIME_DIR one level below

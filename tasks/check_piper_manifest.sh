@@ -8,7 +8,7 @@
 # Runs inside one of the project's Canonical Workshops (see .workshop/),
 # which provide yq:
 #
-#   workshop run silent check-manifest
+#   workshop run ci check-manifest
 #
 # Also works outside a workshop where the jq-based yq is installed.
 
