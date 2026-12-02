@@ -587,6 +587,28 @@ parts:
       meta/hooks/install: (component/voices-ru-ru-irina-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-ru-ru-irina-medium)/meta/hooks/post-refresh
 
+  voices-sr-rs-serbski-institut-medium:
+    plugin: dump
+    source: ./component-base
+    build-packages:
+      - curl
+      - ca-certificates
+    override-build: |
+      craftctl default
+      set -eu
+      mkdir -p "$CRAFT_PART_INSTALL/sr_RS-serbski_institut-medium"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium/sr_RS-serbski_institut-medium.onnx"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx.json" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium/sr_RS-serbski_institut-medium.onnx.json"
+    organize:
+      sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx: (component/voices-sr-rs-serbski-institut-medium)/sr_RS-serbski_institut-medium.onnx
+      sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx.json: (component/voices-sr-rs-serbski-institut-medium)/sr_RS-serbski_institut-medium.onnx.json
+      meta/hooks/install: (component/voices-sr-rs-serbski-institut-medium)/meta/hooks/install
+      meta/hooks/post-refresh: (component/voices-sr-rs-serbski-institut-medium)/meta/hooks/post-refresh
+
   voices-sv-se-nst-medium:
     plugin: dump
     source: ./component-base
@@ -816,6 +838,15 @@ components:
     type: standard
     summary: ru-RU irina voice for Piper
     description: ru-RU irina voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+
+  voices-sr-rs-serbski-institut-medium:
+    type: standard
+    summary: sr-RS serbski_institut voice for Piper
+    description: sr-RS serbski_institut voice for Piper
     version: '0.1'
     hooks:
       install: {}

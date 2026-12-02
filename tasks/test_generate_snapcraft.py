@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Failure and atomicity tests for the Piper manifest generator."""
+"""Failure, atomicity, and naming tests for the Piper manifest generator."""
 
 import shutil
 import subprocess
@@ -86,13 +86,42 @@ class GenerateSnapcraftTests(unittest.TestCase):
         self.assert_generation_fails("invalid voice ID for locale en-US")
 
     def test_invalid_component_name_leaves_existing_manifest_unchanged(self) -> None:
+        # Underscores in voice names are sanitized into hyphens (see
+        # test_underscore_voice_id_sanitizes_component_name); a component
+        # name is still rejected when it exceeds the 40-character limit.
         self.voices.write_text(
-            "en-US: {test_phrase: Hello, voices: [test_voice-x_low]}\n",
+            "en-US: {test_phrase: Hello,"
+            " voices: [test_voice_with_a_very_long_name-x_low]}\n",
             encoding="utf-8",
         )
         self.assert_generation_fails(
-            "invalid snap component name for en-US test_voice-x_low"
+            "invalid snap component name for en-US"
+            " test_voice_with_a_very_long_name-x_low"
         )
+
+    def test_underscore_voice_id_sanitizes_component_name(self) -> None:
+        # piper voice names can contain underscores (sr_RS
+        # serbski_institut); only the snap component name may not, so the
+        # generated part and component use hyphens while the voice
+        # directory, .onnx file name, and summary keep the piper spelling.
+        self.voices.write_text(
+            "sr-RS: {test_phrase: Dobar dan, voices: [serbski_institut-medium]}\n",
+            encoding="utf-8",
+        )
+        result = subprocess.run(
+            ["bash", str(self.fixture / "generate_snapcraft.sh")],
+            capture_output=True,
+            check=False,
+            text=True,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        manifest = self.output.read_text(encoding="utf-8")
+        self.assertIn("  voices-sr-rs-serbski-institut-medium:", manifest)
+        self.assertIn(
+            "sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx:",
+            manifest,
+        )
+        self.assertIn("summary: sr-RS serbski_institut voice for Piper", manifest)
 
     def test_duplicate_component_leaves_existing_manifest_unchanged(self) -> None:
         self.voices.write_text(

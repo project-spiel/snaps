@@ -89,6 +89,10 @@ ru-RU:
   test_phrase: Съешь же ещё этих мягких французских булок, да выпей чаю.
   voices:
     - irina-medium
+sr-RS:
+  test_phrase: Dubljenje žlebova u kvarcu dosađivalo je dostavljačima iz udoline.
+  voices:
+    - serbski_institut-medium
 sv-SE:
   test_phrase: Flygande bäckasiner söka hwila på mjuka tuvor.
   voices:

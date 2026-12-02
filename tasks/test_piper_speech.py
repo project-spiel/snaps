@@ -17,16 +17,20 @@ from piper_speech import (
     SpeechCheckError,
     audio_stats,
     component_name_for_voice,
+    ensure_voice_component,
+    list_provider_voices,
     main,
     parse_service_owner,
     parse_synthesis_calls,
     phrase_for_voice,
     recorder_stream_is_ready,
     run_monitored_speech,
+    speaker_variants,
     start_audio_recorder,
     start_dbus_monitor,
     validate_audio,
     validate_synthesis_calls,
+    verify_voice,
 )
 from speak_piper_voices import main as speak_voices_main
 
@@ -69,6 +73,229 @@ class PiperSpeechTests(unittest.TestCase):
             component_name_for_voice("en_GB-alan-medium"),
             "voices-en-gb-alan-medium",
         )
+
+    def test_component_name_sanitizes_underscores(self) -> None:
+        self.assertEqual(
+            component_name_for_voice("sr_RS-serbski_institut-medium"),
+            "voices-sr-rs-serbski-institut-medium",
+        )
+        self.assertEqual(
+            component_name_for_voice("sr_RS-serbski_institut-medium#1"),
+            "voices-sr-rs-serbski-institut-medium",
+        )
+
+    def test_provider_voice_list_uses_last_two_columns(self) -> None:
+        # The name and language columns may contain spaces; the identifier
+        # and provider do not, so parse from the right. Other providers'
+        # voices are ignored.
+        listing = (
+            "NAME                      LANGUAGES  IDENTIFIER PROVIDER\n"
+            "amy                       en-US      en_US-amy-medium"
+            " ai.piper.Speech.Provider\n"
+            "serbski_institut: (dsb)   sr-RS      sr_RS-serbski_institut-medium#0"
+            " ai.piper.Speech.Provider\n"
+            "default voice             eo         default-voice"
+            " org.espeak.Speech.Provider\n"
+        )
+        with patch(
+            "piper_speech.run_checked", return_value=listing
+        ) as run_checked:
+            self.assertEqual(
+                list_provider_voices(),
+                [
+                    "en_US-amy-medium",
+                    "sr_RS-serbski_institut-medium#0",
+                ],
+            )
+        run_checked.assert_called_once_with(
+            ["orca-spiel.spiel", "-V"], "could not list Spiel voices"
+        )
+
+    def test_variants_of_single_speaker_voice(self) -> None:
+        self.assertEqual(
+            speaker_variants(
+                "en_US-amy-medium",
+                ["en_US-amy-medium", "sr_RS-serbski_institut-medium#0"],
+            ),
+            ["en_US-amy-medium"],
+        )
+
+    def test_variants_of_multi_speaker_voice_list_every_speaker(self) -> None:
+        # A plain catalog ID speaks every listed speaker, in speaker order
+        # regardless of the listing's order.
+        self.assertEqual(
+            speaker_variants(
+                "sr_RS-serbski_institut-medium",
+                [
+                    "en_US-amy-medium",
+                    "sr_RS-serbski_institut-medium#1",
+                    "sr_RS-serbski_institut-medium#0",
+                ],
+            ),
+            [
+                "sr_RS-serbski_institut-medium#0",
+                "sr_RS-serbski_institut-medium#1",
+            ],
+        )
+
+    def test_suffixed_request_selects_one_speaker(self) -> None:
+        identifiers = [
+            "en_US-amy-medium",
+            "sr_RS-serbski_institut-medium#0",
+            "sr_RS-serbski_institut-medium#1",
+        ]
+
+        self.assertEqual(
+            speaker_variants("sr_RS-serbski_institut-medium#1", identifiers),
+            ["sr_RS-serbski_institut-medium#1"],
+        )
+
+    def test_variants_reject_voices_the_provider_does_not_list(self) -> None:
+        identifiers = ["en_US-amy-medium", "sr_RS-serbski_institut-medium#0"]
+        for voice in ("no-such-voice", "sr_RS-serbski_institut-medium#1"):
+            with self.subTest(voice=voice):
+                with self.assertRaisesRegex(
+                    SpeechCheckError, f"{voice} is not provided by"
+                ):
+                    speaker_variants(voice, identifiers)
+
+    def test_component_install_rejects_undeclared_component(self) -> None:
+        # snapd refuses component files the installed snap does not declare,
+        # which happens when the installed snap predates the voice; the
+        # check must fire before the install attempt, with a useful hint.
+        components = (
+            "Component                                              Status"
+            "     Type\n"
+            "speech-provider-piper+voices-en-us-amy-medium"
+            "  available  standard\n"
+        )
+        with (
+            patch(
+                "piper_speech.run_checked", return_value=components
+            ) as run_checked,
+            patch("piper_speech.subprocess.run") as install,
+            self.assertRaisesRegex(
+                SpeechCheckError, "does not declare component"
+            ),
+        ):
+            ensure_voice_component(
+                "sr_RS-serbski_institut-medium", Path("output/snaps")
+            )
+
+        run_checked.assert_called_once_with(
+            ["snap", "components", "speech-provider-piper"],
+            "could not list Piper components",
+        )
+        install.assert_not_called()
+
+    def test_component_install_skips_installed_component(self) -> None:
+        components = (
+            "Component                                              Status"
+            "     Type\n"
+            "speech-provider-piper+voices-sr-rs-serbski-institut-medium"
+            "  installed  standard\n"
+        )
+        with (
+            patch(
+                "piper_speech.run_checked", return_value=components
+            ) as run_checked,
+            patch("piper_speech.subprocess.run") as install,
+        ):
+            ensure_voice_component(
+                "sr_RS-serbski_institut-medium", Path("output/snaps")
+            )
+
+        install.assert_not_called()
+
+    def test_verify_voice_tests_every_speaker_of_multi_speaker_model(
+        self,
+    ) -> None:
+        identifiers = [
+            "en_US-amy-medium",
+            "sr_RS-serbski_institut-medium#0",
+            "sr_RS-serbski_institut-medium#1",
+        ]
+        phrase = "Dobar dan."
+        with (
+            patch("piper_speech.ensure_voice_component"),
+            patch("piper_speech.phrase_for_voice", return_value=phrase),
+            patch("piper_speech.list_provider_voices", return_value=identifiers),
+            patch("piper_speech.get_service_owner", return_value=":1.6"),
+            patch(
+                "piper_speech.run_monitored_speech",
+                side_effect=[
+                    synthesis_request(
+                        ":1.6", phrase, "sr_RS-serbski_institut-medium#0", ""
+                    ),
+                    synthesis_request(
+                        ":1.6", phrase, "sr_RS-serbski_institut-medium#1", ""
+                    ),
+                ],
+            ) as run_monitored,
+        ):
+            results = verify_voice(
+                "sr_RS-serbski_institut-medium", False, Path("output/snaps")
+            )
+
+        self.assertEqual(
+            [identifier for identifier, _ in results],
+            [
+                "sr_RS-serbski_institut-medium#0",
+                "sr_RS-serbski_institut-medium#1",
+            ],
+        )
+        self.assertIsNone(results[0][1])
+        self.assertEqual(
+            [call.args[0] for call in run_monitored.call_args_list],
+            [
+                "sr_RS-serbski_institut-medium#0",
+                "sr_RS-serbski_institut-medium#1",
+            ],
+        )
+
+    def test_verify_voice_rejects_unlisted_speaker_request(self) -> None:
+        identifiers = ["en_US-amy-medium", "sr_RS-serbski_institut-medium#0"]
+        phrase = "Dobar dan."
+        with (
+            patch("piper_speech.ensure_voice_component"),
+            patch("piper_speech.phrase_for_voice", return_value=phrase),
+            patch("piper_speech.list_provider_voices", return_value=identifiers),
+            self.assertRaisesRegex(
+                SpeechCheckError,
+                "sr_RS-serbski_institut-medium#1 is not provided by",
+            ),
+        ):
+            verify_voice(
+                "sr_RS-serbski_institut-medium#1", False, Path("output/snaps")
+            )
+
+    def test_verify_voice_rejects_fallback_to_another_speaker(self) -> None:
+        identifiers = [
+            "en_US-amy-medium",
+            "sr_RS-serbski_institut-medium#0",
+            "sr_RS-serbski_institut-medium#1",
+        ]
+        phrase = "Dobar dan."
+        with (
+            patch("piper_speech.ensure_voice_component"),
+            patch("piper_speech.phrase_for_voice", return_value=phrase),
+            patch("piper_speech.list_provider_voices", return_value=identifiers),
+            patch("piper_speech.get_service_owner", return_value=":1.6"),
+            patch(
+                "piper_speech.run_monitored_speech",
+                return_value=synthesis_request(
+                    ":1.6", phrase, "sr_RS-serbski_institut-medium#0", ""
+                ),
+            ),
+            self.assertRaisesRegex(
+                SpeechCheckError,
+                "requested sr_RS-serbski_institut-medium#1, "
+                "but provider received sr_RS-serbski_institut-medium#0",
+            ),
+        ):
+            verify_voice(
+                "sr_RS-serbski_institut-medium#1", False, Path("output/snaps")
+            )
 
     def test_reject_synthesis_sent_to_another_provider(self) -> None:
         calls = parse_synthesis_calls(
@@ -267,6 +494,40 @@ class PiperSpeechTests(unittest.TestCase):
         run_voice_check.assert_called_once_with(
             "en_GB-alan-medium", True, Path("output/test-snaps")
         )
+
+    def test_workshop_speak_action_accepts_speaker_suffix(self) -> None:
+        with (
+            patch.dict(os.environ, {"PIPER_CAPTURE_AUDIO": "0"}),
+            patch(
+                "speak_piper_voices.run_voice_check", return_value=0
+            ) as run_voice_check,
+        ):
+            self.assertEqual(
+                speak_voices_main(
+                    ["speak_piper_voices.py", "sr_RS-serbski_institut-medium#1"]
+                ),
+                0,
+            )
+
+        run_voice_check.assert_called_once_with(
+            "sr_RS-serbski_institut-medium#1", False, Path("output/snaps")
+        )
+
+    def test_workshop_speak_action_rejects_unknown_speaker_suffix(self) -> None:
+        stderr = io.StringIO()
+        with (
+            patch.dict(os.environ, {"PIPER_CAPTURE_AUDIO": "0"}),
+            patch("speak_piper_voices.run_voice_check") as run_voice_check,
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(
+                speak_voices_main(["speak_piper_voices.py", "no-such-voice#0"]),
+                1,
+            )
+
+        self.assertIn("unknown voice 'no-such-voice#0'", stderr.getvalue())
+        self.assertIn('"#<speaker>" suffixes', stderr.getvalue())
+        run_voice_check.assert_not_called()
 
     def test_reject_empty_or_null_test_phrase(self) -> None:
         for phrase in ("", "null\n"):

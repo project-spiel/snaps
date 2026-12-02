@@ -27,6 +27,8 @@ sdks:
         endpoint: $XDG_RUNTIME_DIR/pulse/native
 
 actions:
+  install: tasks/install_snaps.sh "$@"
+
   # Same regression test as the silent workshop, but audible: speech plays
   # through the tunneled host pulse server. See the README's Testing section
   # for the one-time tunnel setup.

@@ -1,3 +1,4 @@
 *.snap
 *.comp
 .workshop.lock
+__pycache__/

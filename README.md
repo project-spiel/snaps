@@ -76,7 +76,9 @@ The workshops have a `speak` action that speaks test phrases with piper voices (
 workshop run silent speak en_GB-alan-medium fr_FR-siwis-medium
 ```
 
-By default the test action also speaks every piper voice, one per locale in `speech-provider-piper/voices.yaml`. To have it test only certain languages (or a single voice), pass a subset via the `PIPER_VOICES` environment variable, from outside the workshop via `workshop run --env` (the `speak` action takes the voices as plain arguments instead):
+Multi-speaker models list one voice identifier per speaker, suffixed with `#<speaker>` (e.g. `sr_RS-serbski_institut-medium#0` and `#1` for the Serbian voice's two speakers): speaking a plain identifier tests every listed speaker, a suffixed identifier tests just that one.
+
+By default the test action also speaks every piper voice in `speech-provider-piper/voices.yaml`, testing each speaker of multi-speaker models individually. To have it test only certain languages (or a single voice), pass a subset via the `PIPER_VOICES` environment variable, from outside the workshop via `workshop run --env` (the `speak` action takes the voices as plain arguments instead):
 
 ```bash
 workshop run --env PIPER_VOICES="en_GB-alan-medium fr_FR-siwis-medium" audible test

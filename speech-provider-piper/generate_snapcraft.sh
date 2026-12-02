@@ -81,7 +81,12 @@ while IFS=$'\t' read -r locale voice_id; do
 
   name_lower="${voice_id%-*}"
   quality_lower="${voice_id##*-}"
-  comp_name="voices-${language_lower}-${country_lower}-${name_lower}-${quality_lower}"
+  # Snap component names only allow lowercase alphanumerics and hyphens, so
+  # underscores in piper voice names (e.g. serbski_institut) become hyphens
+  # in the component name. The voice directory and .onnx file keep the
+  # piper spelling: that basename is the voice ID piper and Spiel use.
+  comp_name_voice="${name_lower//_/-}"
+  comp_name="voices-${language_lower}-${country_lower}-${comp_name_voice}-${quality_lower}"
   if [[ ! "$comp_name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ || ${#comp_name} -gt 40 ]]; then
     echo "Error: invalid snap component name for $locale $voice_id: $comp_name" >&2
     exit 1
