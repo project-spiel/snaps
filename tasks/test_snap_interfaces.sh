@@ -121,4 +121,4 @@ fi
 
 tasks/install_snaps.sh speech-provider-piper orca-spiel
 sudo snap connect orca-spiel:speech-provider-piper speech-provider-piper:speech-provider
-tasks/speak_piper_voices.py
+speech-provider-piper/tests/speak_piper_voices.py

@@ -13,14 +13,15 @@ actions:
   install: tasks/install_snaps.sh "$@"
 
   # Speaks test phrases with piper voices, installing each voice's snap
-  # component on demand; see tasks/speak_piper_voices.py. The snaps must
+  # component on demand; see speech-provider-piper/tests/speak_piper_voices.py.
+  # The snaps must
   # already be installed and connected (the test action does that), and the
   # components must have been built into output/snaps (make build). With no
   # arguments every voice in speech-provider-piper/voices.yaml is spoken
   # (PIPER_VOICES selects the default subset):
   #   workshop run silent speak
   #   workshop run silent speak en_GB-alan-medium fr_FR-siwis-medium
-  speak: tasks/speak_piper_voices.py "$@"
+  speak: speech-provider-piper/tests/speak_piper_voices.py "$@"
 
   # Speaks a test phrase with the espeak speech provider (installed and
   # connected like any other provider, via the install action plus

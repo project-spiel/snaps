@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Unit tests for Piper speech-output validation."""
+"""Unit tests for the speech-test harness, with everything mocked.
 
+These tests confirm the harness itself works properly (piper_speech.py and
+speak_piper_voices.py, alongside this file): D-Bus request parsing, voice
+resolution, component install checks, process lifecycle, CLI handling. No
+snaps, D-Bus, or audio are needed.
+"""
 import contextlib
 import io
 import os
@@ -20,6 +25,7 @@ from piper_speech import (
     ensure_voice_component,
     list_provider_voices,
     main,
+    model_speaker_count,
     parse_service_owner,
     parse_synthesis_calls,
     phrase_for_voice,
@@ -82,6 +88,10 @@ class PiperSpeechTests(unittest.TestCase):
         self.assertEqual(
             component_name_for_voice("sr_RS-serbski_institut-medium#1"),
             "voices-sr-rs-serbski-institut-medium",
+        )
+        self.assertEqual(
+            component_name_for_voice("en_US-some_voice-x_low"),
+            "voices-en-us-some-voice-x-low",
         )
 
     def test_provider_voice_list_uses_last_two_columns(self) -> None:
@@ -159,6 +169,41 @@ class PiperSpeechTests(unittest.TestCase):
                 ):
                     speaker_variants(voice, identifiers)
 
+    def test_model_speaker_count_reads_the_model_config(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            voices_dir = Path(directory)
+            voice_dir = voices_dir / "sr_RS-serbski_institut-medium"
+            voice_dir.mkdir()
+            (voice_dir / "sr_RS-serbski_institut-medium.onnx.json").write_text(
+                '{"num_speakers": 2}'
+            )
+            with patch("piper_speech.VOICES_DIR", voices_dir):
+                self.assertEqual(
+                    model_speaker_count("sr_RS-serbski_institut-medium"), 2
+                )
+
+    def test_model_speaker_count_rejects_unreadable_config(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("piper_speech.VOICES_DIR", Path(directory)):
+                with self.assertRaisesRegex(
+                    SpeechCheckError, "could not read the model config"
+                ):
+                    model_speaker_count("no-such-voice")
+
+    def test_model_speaker_count_rejects_config_without_speaker_count(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            voices_dir = Path(directory)
+            voice_dir = voices_dir / "some-voice"
+            voice_dir.mkdir()
+            (voice_dir / "some-voice.onnx.json").write_text("{}")
+            with patch("piper_speech.VOICES_DIR", voices_dir):
+                with self.assertRaisesRegex(
+                    SpeechCheckError, "declares no usable speaker count"
+                ):
+                    model_speaker_count("some-voice")
+
     def test_component_install_rejects_undeclared_component(self) -> None:
         # snapd refuses component files the installed snap does not declare,
         # which happens when the installed snap predates the voice; the
@@ -220,6 +265,7 @@ class PiperSpeechTests(unittest.TestCase):
             patch("piper_speech.ensure_voice_component"),
             patch("piper_speech.phrase_for_voice", return_value=phrase),
             patch("piper_speech.list_provider_voices", return_value=identifiers),
+            patch("piper_speech.model_speaker_count", return_value=2),
             patch("piper_speech.get_service_owner", return_value=":1.6"),
             patch(
                 "piper_speech.run_monitored_speech",
@@ -268,6 +314,57 @@ class PiperSpeechTests(unittest.TestCase):
             verify_voice(
                 "sr_RS-serbski_institut-medium#1", False, Path("output/snaps")
             )
+
+    def test_verify_voice_requires_every_declared_speaker(self) -> None:
+        # An unsuffixed request must cover the whole model: a speaker
+        # missing from the provider's listing fails the check before any
+        # speech is attempted, instead of silently testing fewer speakers.
+        identifiers = ["en_US-amy-medium", "sr_RS-serbski_institut-medium#0"]
+        phrase = "Dobar dan."
+        with (
+            patch("piper_speech.ensure_voice_component"),
+            patch("piper_speech.phrase_for_voice", return_value=phrase),
+            patch("piper_speech.list_provider_voices", return_value=identifiers),
+            patch("piper_speech.model_speaker_count", return_value=2),
+            patch("piper_speech.run_monitored_speech") as run_monitored,
+            self.assertRaisesRegex(
+                SpeechCheckError,
+                "expected 2 speaker identifier\\(s\\) "
+                r"\['sr_RS-serbski_institut-medium#0',"
+                r" 'sr_RS-serbski_institut-medium#1'\],"
+                r" provider lists \['sr_RS-serbski_institut-medium#0'\]",
+            ),
+        ):
+            verify_voice(
+                "sr_RS-serbski_institut-medium", False, Path("output/snaps")
+            )
+
+        run_monitored.assert_not_called()
+
+    def test_verify_voice_accepts_single_speaker_model_listing(self) -> None:
+        with (
+            patch("piper_speech.ensure_voice_component"),
+            patch("piper_speech.phrase_for_voice", return_value="Hello."),
+            patch(
+                "piper_speech.list_provider_voices",
+                return_value=["en_US-amy-medium"],
+            ),
+            patch("piper_speech.model_speaker_count", return_value=1),
+            patch("piper_speech.get_service_owner", return_value=":1.6"),
+            patch(
+                "piper_speech.run_monitored_speech",
+                return_value=synthesis_request(
+                    ":1.6", "Hello.", "en_US-amy-medium", ""
+                ),
+            ),
+        ):
+            results = verify_voice(
+                "en_US-amy-medium", False, Path("output/snaps")
+            )
+
+        self.assertEqual(
+            [identifier for identifier, _ in results], ["en_US-amy-medium"]
+        )
 
     def test_verify_voice_rejects_fallback_to_another_speaker(self) -> None:
         identifiers = [

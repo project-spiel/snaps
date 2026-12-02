@@ -15,8 +15,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/.."
 
-python3 -B tasks/test_generate_snapcraft.py
-python3 -B tasks/test_piper_speech.py
+python3 -B speech-provider-piper/tests/test_generate_snapcraft.py
+python3 -B speech-provider-piper/tests/test_unit.py
 
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT

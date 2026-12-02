@@ -3,6 +3,7 @@
 
 import argparse
 import array
+import json
 import math
 import os
 import re
@@ -17,8 +18,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 VOICE_CATALOG = ROOT / "speech-provider-piper" / "voices.yaml"
+# The voices directory speech-provider-piper is built with (meson
+# -Dvoices_dir, populated by the voice components' install hooks).
+VOICES_DIR = Path("/var/snap/speech-provider-piper/current/voices")
 PIPER_PROVIDER = "ai.piper.Speech.Provider"
 DBUS_INTERFACE = "org.freedesktop.Speech.Provider"
 DBUS_MATCH = f"type='method_call',interface='{DBUS_INTERFACE}',member='Synthesize'"
@@ -128,6 +132,24 @@ def list_provider_voices() -> list[str]:
         if len(fields) >= 2 and fields[-1] == PIPER_PROVIDER:
             identifiers.append(fields[-2])
     return identifiers
+
+
+def model_speaker_count(voice: str) -> int:
+    """Speakers declared by the model config piper loads for this voice."""
+    config_path = VOICES_DIR / voice / f"{voice}.onnx.json"
+    try:
+        config = json.loads(config_path.read_text())
+    except (OSError, ValueError) as error:
+        raise SpeechCheckError(
+            f"could not read the model config for {voice} ({config_path}):"
+            f" {error}"
+        ) from error
+    try:
+        return int(config["num_speakers"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise SpeechCheckError(
+            f"{config_path} declares no usable speaker count: {error}"
+        ) from error
 
 
 def speaker_variants(voice: str, identifiers: list[str]) -> list[str]:
@@ -537,7 +559,29 @@ def verify_voice(
     # carry a "#<speaker>" suffix for multi-speaker models; an unresolved
     # ID would silently fall back to the provider's default voice. Test
     # every listed speaker unless one is requested explicitly.
-    variants = speaker_variants(voice, list_provider_voices())
+    identifiers = list_provider_voices()
+    variants = speaker_variants(voice, identifiers)
+    if "#" not in voice:
+        # An unsuffixed request covers the whole model: require the
+        # provider to list every speaker the model config declares, so a
+        # speaker vanishing from the listing fails the test instead of
+        # silently shrinking its coverage. Single-speaker models are
+        # listed without a suffix.
+        num_speakers = model_speaker_count(voice)
+        if num_speakers == 1:
+            expected = {voice}
+        else:
+            expected = {f"{voice}#{index}" for index in range(num_speakers)}
+        listed = {
+            identifier
+            for identifier in identifiers
+            if identifier.partition("#")[0] == voice
+        }
+        if listed != expected:
+            raise SpeechCheckError(
+                f"{voice}: expected {num_speakers} speaker identifier(s)"
+                f" {sorted(expected)}, provider lists {sorted(listed)}"
+            )
     results: list[tuple[str, AudioStats | None]] = []
     with tempfile.TemporaryDirectory() as directory:
         for number, identifier in enumerate(variants):
