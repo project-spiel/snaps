@@ -14,10 +14,10 @@
 #                                   through the host's PulseAudio, which
 #                                   the audible workshop tunnels in
 #
-# Assumes that the orca-spiel and speech-provider-piper snaps (the latter
-# bundling its piper voices as components) have been built and are
+# Assumes that the orca-spiel, speech-provider-piper (with its voice
+# components), and speech-provider-espeak snaps have been built and are
 # available in the output/snaps directory, e.g. via:
-#   tasks/build_snaps.sh speech-provider-piper orca-spiel
+#   make SNAPS="speech-provider-piper speech-provider-espeak orca-spiel" build
 #
 # 1. Make sure snapd is up; it is socket-activated and may still be
 #    starting right after the workshop itself has (re)started.
@@ -25,8 +25,8 @@
 #    dir>/pulse/native, the path the snaps' PULSE_SERVER expects: either
 #    the audible workshop's tunneled host server (--host-audio), or a
 #    local null-sink daemon started here.
-# 3. Install the orca and piper snaps, connect the snaps' slots and
-#    plugs, and trigger speech using the spiel binary.
+# 3. Install the orca and speech-provider snaps, connect their slots and
+#    plugs, and verify speech requests and audio.
 #
 set -euo pipefail
 
@@ -93,8 +93,9 @@ else
     pactl_user load-module module-null-sink \
       sink_name=spiel-test sink_properties=device.description=spiel-test
   fi
-  pactl_user set-default-sink spiel-test
 fi
+
+SNAP_NAMES=(speech-provider-piper speech-provider-espeak orca-spiel)
 
 # Uninstall any previous copies of the test snaps: reinstalling a local
 # component with unchanged content over its existing revision fails in
@@ -103,7 +104,7 @@ fi
 # stale profiles on reinstall, so clear them out too and give every run
 # the same fresh-install state that the old test got by restoring the
 # container snapshot.
-for snap_name in orca-spiel speech-provider-piper; do
+for snap_name in "${SNAP_NAMES[@]}"; do
   sudo snap remove --purge "$snap_name" 2>/dev/null || true
   sudo find /var/lib/snapd/seccomp/bpf -maxdepth 1 -type f \
     \( -name "snap.$snap_name.*" -o -name "snap.$snap_name+*" \) \
@@ -112,13 +113,17 @@ done
 
 # Install the snaps; the install action enables the user-daemons feature
 # flag the speech providers need and installs orca-spiel in devmode. Then
-# connect the speech provider to orca (the one connection the speech flow
-# needs), and speak with every piper voice (PIPER_VOICES selects a subset).
+# connect both providers to orca, and speak with every Piper voice plus
+# eSpeak's selected voice (PIPER_VOICES selects the Piper subset).
 export PIPER_CAPTURE_AUDIO=0
+export ESPEAK_CAPTURE_AUDIO=0
 if [ "$HOST_AUDIO" = false ]; then
   export PIPER_CAPTURE_AUDIO=1
+  export ESPEAK_CAPTURE_AUDIO=1
 fi
 
-tasks/install_snaps.sh speech-provider-piper orca-spiel
+tasks/install_snaps.sh "${SNAP_NAMES[@]}"
 sudo snap connect orca-spiel:speech-provider-piper speech-provider-piper:speech-provider
-speech-provider-piper/tests/speak_piper_voices.py
+sudo snap connect orca-spiel:speech-provider-espeak speech-provider-espeak:speech-provider
+python3 -m tests.snap.speak_piper_voices
+python3 -m tests.snap.speak_espeak

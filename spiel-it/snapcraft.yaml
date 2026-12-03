@@ -51,6 +51,8 @@ parts:
       - -Dlibspiel:docs=false
       - -Dc_args=-Wno-error=redundant-decls
     build-packages:
+      - meson
+      - ninja-build
       - python3-dbusmock
       - python3-gi
       - python3-gi-cairo

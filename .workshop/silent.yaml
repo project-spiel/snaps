@@ -9,11 +9,11 @@ actions:
   # installs orca-spiel and spiel-it in devmode. With no arguments every
   # snap project is installed:
   #   workshop run silent install
-  #   workshop run silent install speech-provider-piper orca-spiel
+  #   workshop run silent install speech-provider-piper speech-provider-espeak orca-spiel
   install: tasks/install_snaps.sh "$@"
 
   # Speaks test phrases with piper voices, installing each voice's snap
-  # component on demand; see speech-provider-piper/tests/speak_piper_voices.py.
+  # component on demand; see tests/snap/speak_piper_voices.py.
   # The snaps must
   # already be installed and connected (the test action does that), and the
   # components must have been built into output/snaps (make build). With no
@@ -21,19 +21,17 @@ actions:
   # (PIPER_VOICES selects the default subset):
   #   workshop run silent speak
   #   workshop run silent speak en_GB-alan-medium fr_FR-siwis-medium
-  speak: speech-provider-piper/tests/speak_piper_voices.py "$@"
+  speak: python3 -m tests.snap.speak_piper_voices "$@"
 
-  # Speaks a test phrase with the espeak speech provider (installed and
-  # connected like any other provider, via the install action plus
-  # `sudo snap connect orca-spiel:speech-provider-espeak
-  # speech-provider-espeak:speech-provider`):
+  # Verifies the eSpeak provider receives the selected voice. Add
+  # --capture-audio when the silent null sink is available:
   #   workshop run silent speak-espeak
-  speak-espeak: orca-spiel.spiel -p org.espeak.Speech.Provider "Hello, world!"
+  speak-espeak: python3 -m tests.snap.speak_espeak "$@"
 
   # End-to-end regression test for the snaps and their slots/plugs; see
   # tasks/test_snap_interfaces.sh. Snaps must already have been built into
   # output/snaps, e.g. with:
-  #   make SNAPS="speech-provider-piper orca-spiel" build
+  #   make SNAPS="speech-provider-piper speech-provider-espeak orca-spiel" build
   # Speech plays to a local null-sink PulseAudio inside the workshop, so no
   # host audio hardware or session is needed; this is the workshop CI runs.
   test: tasks/test_snap_interfaces.sh

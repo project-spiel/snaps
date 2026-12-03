@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Checks the Piper speech tests and that the committed snap manifest is up to
+# Checks the speech tests and that the committed Piper snap manifest is up to
 # date with voices.yaml.
 #
 # Runs inside one of the project's Canonical Workshops (see .workshop/),
@@ -16,7 +16,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/.."
 
 python3 -B speech-provider-piper/tests/test_generate_snapcraft.py
-python3 -B speech-provider-piper/tests/test_unit.py
+python3 -B -m unittest discover -s tests/unit
 
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT

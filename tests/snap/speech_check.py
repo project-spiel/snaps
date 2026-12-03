@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify that Piper receives the requested voice and produces audio."""
+"""Verify that a speech provider receives the requested voice and produces audio."""
 
 import argparse
 import array
@@ -14,8 +14,10 @@ import sys
 import tempfile
 import time
 import wave
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Thread
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,13 +26,24 @@ VOICE_CATALOG = ROOT / "speech-provider-piper" / "voices.yaml"
 # -Dvoices_dir, populated by the voice components' install hooks).
 VOICES_DIR = Path("/var/snap/speech-provider-piper/current/voices")
 PIPER_PROVIDER = "ai.piper.Speech.Provider"
+ESPEAK_PROVIDER = "org.espeak.Speech.Provider"
 DBUS_INTERFACE = "org.freedesktop.Speech.Provider"
 DBUS_MATCH = f"type='method_call',interface='{DBUS_INTERFACE}',member='Synthesize'"
 SYNTHESIS_HEADER = re.compile(
-    rf"^method call .*-> destination=(\S+).*"
+    rf"^method call .*?sender=(\S+) -> destination=(\S+).*?\bserial=(\d+)\b.*"
     rf"interface={re.escape(DBUS_INTERFACE)}; member=Synthesize$",
     re.MULTILINE,
 )
+REPLY_HEADER = re.compile(
+    r"^method (return|error) .*?sender=(\S+) -> destination=(\S+).*?"
+    r"\breply_serial=(\d+)\b.*$",
+    re.MULTILINE,
+)
+DBUS_MESSAGE_START = re.compile(
+    r"^(?:method call|method return|method error|signal)\b",
+    re.MULTILINE,
+)
+ERROR_NAME = re.compile(r"\berror_name=(\S+)")
 STRING_ARGUMENT = re.compile(r'^\s+string "((?:[^"\\]|\\.)*)"\s*$', re.MULTILINE)
 SERVICE_OWNER = re.compile(r'^\s+string "(:\d+\.\d+)"\s*$', re.MULTILINE)
 MIN_AUDIO_RMS = 50
@@ -39,6 +52,8 @@ MONITOR_START_TIMEOUT_SECONDS = 5
 RECORDER_START_TIMEOUT_SECONDS = 5
 SPEECH_TIMEOUT_SECONDS = 300
 CAPTURE_DRAIN_SECONDS = 0.2
+CAPTURE_SINK = "spiel-test"
+CAPTURE_SOURCE = f"{CAPTURE_SINK}.monitor"
 
 
 class SpeechCheckError(RuntimeError):
@@ -46,9 +61,19 @@ class SpeechCheckError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class SynthesisReply:
+    sender: str
+    destination: str
+    error: str | None
+
+
+@dataclass(frozen=True)
 class SynthesisCall:
     destination: str
     voice: str
+    sender: str
+    serial: int
+    reply: SynthesisReply | None
 
 
 @dataclass(frozen=True)
@@ -60,28 +85,44 @@ class AudioStats:
 
 
 def parse_synthesis_calls(output: str) -> list[SynthesisCall]:
+    replies: dict[tuple[int, str], SynthesisReply] = {}
+    for reply in REPLY_HEADER.finditer(output):
+        error = ERROR_NAME.search(reply.group(0)) if reply.group(1) == "error" else None
+        reply_error = None
+        if reply.group(1) == "error":
+            reply_error = error.group(1) if error else "unknown D-Bus error"
+        replies[(int(reply.group(4)), reply.group(3))] = SynthesisReply(
+            sender=reply.group(2),
+            destination=reply.group(3),
+            error=reply_error,
+        )
+
     calls: list[SynthesisCall] = []
     for header in SYNTHESIS_HEADER.finditer(output):
-        following_message = re.search(
-            r"^(?:method call|method return|signal)\b",
-            output[header.end() :],
-            re.MULTILINE,
-        )
+        following_message = DBUS_MESSAGE_START.search(output, header.end())
         end = (
-            header.end() + following_message.start()
+            following_message.start()
             if following_message
             else len(output)
         )
         arguments = STRING_ARGUMENT.findall(output[header.end() : end])
         if len(arguments) < 2:
             raise SpeechCheckError(
-                "Piper Synthesize request did not include a voice ID"
+                "Synthesize request did not include a voice ID"
             )
-        calls.append(SynthesisCall(destination=header.group(1), voice=arguments[1]))
+        calls.append(
+            SynthesisCall(
+                destination=header.group(2),
+                voice=arguments[1],
+                sender=header.group(1),
+                serial=int(header.group(3)),
+                reply=replies.get((int(header.group(3)), header.group(1))),
+            )
+        )
 
     if not calls:
         raise SpeechCheckError(
-            "expected at least one Piper Synthesize request, observed 0"
+            "expected at least one Synthesize request, observed 0"
         )
     return calls
 
@@ -110,9 +151,21 @@ def validate_synthesis_calls(
     calls: list[SynthesisCall], expected_owner: str, requested_voice: str
 ) -> None:
     if not calls:
-        raise SpeechCheckError("no Piper Synthesize requests were observed")
+        raise SpeechCheckError("no Synthesize requests were observed")
     for call in calls:
         validate_synthesis_call(call, expected_owner, requested_voice)
+        if (
+            call.reply is None
+            or call.reply.sender != call.destination
+            or call.reply.destination != call.sender
+        ):
+            raise SpeechCheckError(
+                f"Synthesize request {call.serial} received no matching reply"
+            )
+        if call.reply.error:
+            raise SpeechCheckError(
+                f"Synthesize failed for {requested_voice}: {call.reply.error}"
+            )
 
 
 def component_name_for_voice(voice: str) -> str:
@@ -313,13 +366,41 @@ def phrase_for_voice(voice: str) -> str:
 
 
 def get_service_owner(provider: str) -> str:
+    bus_command = [
+        "dbus-send",
+        "--session",
+        "--print-reply",
+        "--dest=org.freedesktop.DBus",
+        "/org/freedesktop/DBus",
+    ]
+    has_owner_output = run_checked(
+        [
+            *bus_command,
+            "org.freedesktop.DBus.NameHasOwner",
+            f"string:{provider}",
+        ],
+        f"could not check provider {provider}",
+    )
+    has_owner = re.findall(
+        r"^\s+boolean (true|false)\s*$", has_owner_output, re.MULTILINE
+    )
+    if len(has_owner) != 1:
+        raise SpeechCheckError(
+            f"could not determine whether provider {provider} is running"
+        )
+    if has_owner[0] == "false":
+        run_checked(
+            [
+                *bus_command,
+                "org.freedesktop.DBus.StartServiceByName",
+                f"string:{provider}",
+                "uint32:0",
+            ],
+            f"could not start provider {provider}",
+        )
     output = run_checked(
         [
-            "dbus-send",
-            "--session",
-            "--print-reply",
-            "--dest=org.freedesktop.DBus",
-            "/org/freedesktop/DBus",
+            *bus_command,
             "org.freedesktop.DBus.GetNameOwner",
             f"string:{provider}",
         ],
@@ -342,9 +423,93 @@ def stop_process(process: subprocess.Popen[str], stop_signal: int) -> tuple[str,
     return stdout or "", stderr or ""
 
 
-def start_dbus_monitor() -> tuple[subprocess.Popen[str], str]:
+def _drain_dbus_monitor_output(
+    monitor: subprocess.Popen[str],
+    stdout_parts: list[str],
+    stderr_parts: list[str],
+    reader_errors: list[str],
+) -> None:
+    if monitor.stdout is None or monitor.stderr is None:
+        reader_errors.append("D-Bus monitor output pipes are unavailable")
+        return
+
+    streams = {
+        monitor.stdout.fileno(): stdout_parts,
+        monitor.stderr.fileno(): stderr_parts,
+    }
+    while streams:
+        try:
+            readable, _, _ = select.select(list(streams), [], [])
+        except OSError as error:
+            reader_errors.append(f"could not wait for D-Bus monitor output: {error}")
+            return
+
+        for fd in readable:
+            try:
+                chunk = os.read(fd, 4096)
+            except OSError as error:
+                reader_errors.append(f"could not read D-Bus monitor output: {error}")
+                streams.pop(fd)
+                continue
+            if chunk:
+                streams[fd].append(chunk.decode("utf-8", errors="replace"))
+            else:
+                streams.pop(fd)
+
+
+def _start_dbus_monitor_output_reader(
+    monitor: subprocess.Popen[str],
+    stdout_parts: list[str],
+    stderr_parts: list[str],
+    reader_errors: list[str],
+) -> Thread:
+    reader = Thread(
+        target=_drain_dbus_monitor_output,
+        args=(monitor, stdout_parts, stderr_parts, reader_errors),
+        daemon=True,
+    )
+    reader.start()
+    return reader
+
+
+def _stop_dbus_monitor(
+    monitor: subprocess.Popen[str],
+    reader: Thread,
+    reader_errors: list[str],
+) -> bool:
+    was_running = monitor.poll() is None
+    if was_running:
+        try:
+            monitor.send_signal(signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+
+    try:
+        monitor.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        try:
+            monitor.kill()
+        except ProcessLookupError:
+            pass
+        monitor.wait()
+
+    reader.join(timeout=5)
+    if reader.is_alive():
+        raise SpeechCheckError("timed out draining D-Bus monitor output")
+    if reader_errors:
+        raise SpeechCheckError(reader_errors[0])
+    return was_running
+
+
+def start_dbus_monitor(provider_owner: str) -> tuple[subprocess.Popen[str], str]:
     monitor = subprocess.Popen(
-        ["dbus-monitor", "--session", DBUS_MATCH],
+        [
+            "dbus-monitor",
+            "--session",
+            DBUS_MATCH,
+            f"type='method_return',sender='{provider_owner}'",
+            f"type='error',sender='{provider_owner}'",
+        ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -392,19 +557,19 @@ def start_audio_recorder(recording_path: Path) -> subprocess.Popen[str]:
     )
     for line in sources.splitlines():
         fields = line.split()
-        if len(fields) >= 2 and fields[1] == "spiel-test.monitor":
+        if len(fields) >= 2 and fields[1] == CAPTURE_SOURCE:
             recorder_source_id = fields[0]
             break
     if recorder_source_id is None:
         raise SpeechCheckError("silent Workshop null-sink monitor is unavailable")
 
-    recorder_name = f"piper-speech-recorder-{os.getpid()}-{time.monotonic_ns()}"
+    recorder_name = f"speech-recorder-{os.getpid()}-{time.monotonic_ns()}"
     recorder = subprocess.Popen(
         [
             "parecord",
             f"--client-name={recorder_name}",
             "--file-format=wav",
-            "--device=spiel-test.monitor",
+            f"--device={CAPTURE_SOURCE}",
             "--rate=44100",
             "--channels=2",
             str(recording_path),
@@ -465,29 +630,49 @@ def recorder_stream_is_ready(
 
 
 def run_monitored_speech(
-    voice: str, phrase: str, capture_audio: bool, recording_path: Path
+    voice: str,
+    phrase: str,
+    capture_audio: bool,
+    recording_path: Path,
+    provider_owner: str,
+    provider: str = PIPER_PROVIDER,
 ) -> str:
     monitor: subprocess.Popen[str] | None = None
-    monitor_output = ""
+    monitor_output_parts: list[str] = []
+    monitor_stderr_parts: list[str] = []
+    monitor_reader_errors: list[str] = []
+    monitor_reader: Thread | None = None
     recorder: subprocess.Popen[str] | None = None
     recorder_error = None
     monitor_error = None
     speech_result = None
     try:
-        monitor, monitor_output = start_dbus_monitor()
+        monitor, initial_monitor_output = start_dbus_monitor(provider_owner)
+        monitor_output_parts.append(initial_monitor_output)
+        monitor_reader = _start_dbus_monitor_output_reader(
+            monitor,
+            monitor_output_parts,
+            monitor_stderr_parts,
+            monitor_reader_errors,
+        )
         if capture_audio:
             recorder = start_audio_recorder(recording_path)
 
         command_args = [
             "orca-spiel.spiel",
             "-p",
-            PIPER_PROVIDER,
+            provider,
             "-v",
             voice,
             phrase,
         ]
+        command_env = None
+        if capture_audio:
+            # Play to the recorded sink without changing the server default.
+            command_env = {**os.environ, "PULSE_SINK": CAPTURE_SINK}
         command_process = subprocess.Popen(
             command_args,
+            env=command_env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -524,14 +709,23 @@ def run_monitored_speech(
                     f"(exit {recorder.returncode}): {recorder_stderr}"
                 )
         if monitor is not None:
-            monitor_was_running = monitor.poll() is None
-            monitor_stdout, monitor_stderr = stop_process(monitor, signal.SIGTERM)
-            monitor_output += monitor_stdout
+            if monitor_reader is None:
+                monitor_was_running = monitor.poll() is None
+                monitor_stdout, monitor_stderr = stop_process(
+                    monitor, signal.SIGTERM
+                )
+                monitor_output_parts.append(monitor_stdout)
+                monitor_stderr_parts.append(monitor_stderr)
+            else:
+                monitor_was_running = _stop_dbus_monitor(
+                    monitor, monitor_reader, monitor_reader_errors
+                )
             if not monitor_was_running or monitor.returncode not in (
                 0,
                 -signal.SIGTERM,
                 128 + signal.SIGTERM,
             ):
+                monitor_stderr = "".join(monitor_stderr_parts)
                 monitor_error = (
                     "D-Bus speech monitor failed "
                     f"(exit {monitor.returncode}): {monitor_stderr}"
@@ -547,7 +741,7 @@ def run_monitored_speech(
         raise SpeechCheckError(
             f"Spiel failed for {voice}: {speech_result.stderr or speech_result.stdout}"
         )
-    return monitor_output
+    return "".join(monitor_output_parts)
 
 
 def verify_voice(
@@ -555,18 +749,10 @@ def verify_voice(
 ) -> list[tuple[str, AudioStats | None]]:
     ensure_voice_component(voice, snap_output_dir)
     phrase = phrase_for_voice(voice)
-    # Spiel matches -v against the identifiers the provider lists, which
-    # carry a "#<speaker>" suffix for multi-speaker models; an unresolved
-    # ID would silently fall back to the provider's default voice. Test
-    # every listed speaker unless one is requested explicitly.
     identifiers = list_provider_voices()
     variants = speaker_variants(voice, identifiers)
     if "#" not in voice:
-        # An unsuffixed request covers the whole model: require the
-        # provider to list every speaker the model config declares, so a
-        # speaker vanishing from the listing fails the test instead of
-        # silently shrinking its coverage. Single-speaker models are
-        # listed without a suffix.
+        # A plain model ID must cover every speaker, not silently test a subset.
         num_speakers = model_speaker_count(voice)
         if num_speakers == 1:
             expected = {voice}
@@ -582,24 +768,39 @@ def verify_voice(
                 f"{voice}: expected {num_speakers} speaker identifier(s)"
                 f" {sorted(expected)}, provider lists {sorted(listed)}"
             )
-    results: list[tuple[str, AudioStats | None]] = []
-    with tempfile.TemporaryDirectory() as directory:
-        for number, identifier in enumerate(variants):
-            recording_path = Path(directory) / f"speech-{number}.wav"
-            monitor_output = run_monitored_speech(
-                identifier, phrase, capture_audio, recording_path
-            )
-            calls = parse_synthesis_calls(monitor_output)
-            validate_synthesis_calls(
-                calls, get_service_owner(PIPER_PROVIDER), identifier
-            )
+    owner = get_service_owner(PIPER_PROVIDER)
+    return [
+        (
+            identifier,
+            verify_speech(PIPER_PROVIDER, identifier, phrase, capture_audio, owner),
+        )
+        for identifier in variants
+    ]
 
-            stats = None
-            if capture_audio:
-                stats = audio_stats(recording_path)
-                validate_audio(stats)
-            results.append((identifier, stats))
-    return results
+
+def verify_speech(
+    provider: str,
+    voice: str,
+    phrase: str,
+    capture_audio: bool,
+    provider_owner: str | None = None,
+) -> AudioStats | None:
+    with tempfile.TemporaryDirectory() as directory:
+        recording_path = Path(directory) / "speech.wav"
+        owner = (
+            provider_owner if provider_owner is not None else get_service_owner(provider)
+        )
+        monitor_output = run_monitored_speech(
+            voice, phrase, capture_audio, recording_path, owner, provider
+        )
+        calls = parse_synthesis_calls(monitor_output)
+        validate_synthesis_calls(calls, owner, voice)
+
+        if not capture_audio:
+            return None
+        stats = audio_stats(recording_path)
+        validate_audio(stats)
+        return stats
 
 
 def handle_sigterm(signum: int, _frame: object) -> None:
@@ -607,10 +808,22 @@ def handle_sigterm(signum: int, _frame: object) -> None:
 
 
 def run_voice_check(voice: str, capture_audio: bool, snap_output_dir: Path) -> int:
+    return run_provider_check(
+        "Piper",
+        voice,
+        lambda: verify_voice(voice, capture_audio, snap_output_dir),
+    )
+
+
+def run_provider_check(
+    provider_name: str,
+    voice: str,
+    verification: Callable[[], list[tuple[str, AudioStats | None]]],
+) -> int:
     previous_sigterm_handler = signal.signal(signal.SIGTERM, handle_sigterm)
     try:
         try:
-            results = verify_voice(voice, capture_audio, snap_output_dir)
+            results = verification()
         except (SpeechCheckError, OSError, EOFError, wave.Error) as error:
             print(f"{voice}: {error}", file=sys.stderr)
             return 1
@@ -620,11 +833,11 @@ def run_voice_check(voice: str, capture_audio: bool, snap_output_dir: Path) -> i
     for identifier, stats in results:
         if stats is not None:
             print(
-                f"{identifier}: verified Piper request and audio "
+                f"{identifier}: verified {provider_name} request and audio "
                 f"(RMS {stats.rms:.2f}, peak {stats.peak})"
             )
         else:
-            print(f"{identifier}: verified Piper request")
+            print(f"{identifier}: verified {provider_name} request")
     return 0
 
 
