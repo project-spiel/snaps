@@ -27,28 +27,31 @@ apps:
   orca:
     command: usr/bin/orca-launch
     environment:
-      LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/pulseaudio:$LD_LIBRARY_PATH
+      LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pulseaudio:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libproxy:$LD_LIBRARY_PATH
       PULSE_SERVER: unix:$XDG_RUNTIME_DIR/../pulse/native
       PYTHONPATH: $SNAP/usr/lib/python3/dist-packages
       XDG_DATA_DIRS: $SNAP/usr/share:$XDG_DATA_DIRS
       GSETTINGS_SCHEMA_DIR: $SNAP/usr/share/glib-2.0/schemas
+      # Without the bundled dconf module, GSettings falls back to a private keyfile.
+      GIO_MODULE_DIR: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gio/modules
       GI_TYPELIB_PATH: $SNAP/usr/lib/x86_64-linux-gnu/girepository-1.0:$SNAP/usr/lib/girepository-1.0
-      GST_PLUGIN_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/gstreamer-1.0
-      GST_PLUGIN_SYSTEM_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/gstreamer-1.0
+      GST_PLUGIN_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gstreamer-1.0
+      GST_PLUGIN_SYSTEM_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gstreamer-1.0
     plugs:
       - audio-playback
+      - gsettings
       - pulseaudio
       - speech-provider-piper
       - speech-provider-espeak
   spiel:
     command: usr/bin/spiel
     environment:
-      LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/pulseaudio:$LD_LIBRARY_PATH
+      LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pulseaudio:$LD_LIBRARY_PATH
       PULSE_SERVER: unix:$XDG_RUNTIME_DIR/../pulse/native
       XDG_DATA_DIRS: $SNAP/usr/share:$XDG_DATA_DIRS
       GSETTINGS_SCHEMA_DIR: $SNAP/usr/share/glib-2.0/schemas
-      GST_PLUGIN_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/gstreamer-1.0
-      GST_PLUGIN_SYSTEM_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET/gstreamer-1.0
+      GST_PLUGIN_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gstreamer-1.0
+      GST_PLUGIN_SYSTEM_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/gstreamer-1.0
     plugs:
       - audio-playback
       - pulseaudio
@@ -62,6 +65,18 @@ parts:
       install -d "$CRAFT_PART_INSTALL/usr/bin"
       cat > "$CRAFT_PART_INSTALL/usr/bin/orca-launch" << 'EOF'
       #!/bin/sh
+      # Orca stores its settings in GSettings. Point the dconf backend at the
+      # user's host database so saved settings, such as the keyboard layout
+      # and speech system, are shared with the desktop.
+      dconf_dir="$SNAP_USER_DATA/.config/dconf"
+      if [ ! -e "$dconf_dir/user" ] && [ -f "$SNAP_REAL_HOME/.config/dconf/user" ]; then
+        mkdir -p "$dconf_dir"
+        ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$dconf_dir/user"
+      fi
+      if [ -n "$XDG_RUNTIME_DIR" ] && [ -r "$XDG_RUNTIME_DIR/../dconf/user" ]; then
+        mkdir -p "$XDG_RUNTIME_DIR/dconf"
+        ln -sf "../../dconf/user" "$XDG_RUNTIME_DIR/dconf/user"
+      fi
       exec "$SNAP/usr/bin/python3" "$SNAP/usr/bin/orca" "$@"
       EOF
       chmod 0755 "$CRAFT_PART_INSTALL/usr/bin/orca-launch"
