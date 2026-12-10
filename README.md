@@ -68,6 +68,9 @@ workshop run audible test
 
 Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks (for example, to install `dbus-bin`), and `workshop restore <name>` to reset a workshop to its freshly-set-up base state. Inside a workshop shell, orchestration scripts live in `tasks/` and speech checks live in `tests/snap/`; tests of the speech harness live in `tests/unit/`.
 
+To test the graphical apps and actual playback, follow the
+[Ubuntu 26.04 desktop validation guide](docs/ubuntu-desktop-validation.md).
+
 ### Speaking voices
 
 The workshops have a `speak` action that speaks test phrases with piper voices (installing each voice's snap component on demand), without the test's install/connect steps. With no arguments it speaks every voice in `speech-provider-piper/voices.yaml`; pass voice identifiers (as shown by `orca-spiel.spiel -V`) to speak a subset:
