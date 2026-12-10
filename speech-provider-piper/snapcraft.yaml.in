@@ -92,8 +92,10 @@ parts:
     build-environment:
       - USE_SYSTEM_ESPEAK: "1"
     meson-parameters:
-      # Populated at runtime by voice component install/post-refresh hooks
-      # Must match TARGET_DIR in component-hooks/install and component-hooks/post-refresh
+      # Populated at runtime by the snap's install/post-refresh hooks and the
+      # voice components' install/post-refresh hooks
+      # Must match TARGET_DIR in component-base/meta/hooks/install and
+      # component-base/meta/hooks/post-refresh
       - -Dvoices_dir=/var/snap/$SNAPCRAFT_PROJECT_NAME/current/voices/
     override-build: |
       # Some dependencies (e.g. sonata) require a nightly rust toolchain

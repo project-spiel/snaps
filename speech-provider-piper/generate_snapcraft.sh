@@ -126,6 +126,7 @@ while IFS=$'\t' read -r locale voice_id; do
       ${dir_name}/${onnx_file}.json: (component/${comp_name})/${onnx_file}.json
       meta/hooks/install: (component/${comp_name})/meta/hooks/install
       meta/hooks/post-refresh: (component/${comp_name})/meta/hooks/post-refresh
+      meta/hooks/remove: (component/${comp_name})/meta/hooks/remove
 EOF
 
   components_yaml+="
@@ -137,6 +138,7 @@ EOF
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 "
 done <<< "$voice_rows"
 

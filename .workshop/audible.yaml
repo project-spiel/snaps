@@ -34,6 +34,10 @@ actions:
   # for the one-time tunnel setup.
   test: tasks/test_snap_interfaces.sh --host-audio
 
+  # Exercises Piper voice component install/remove behavior; see
+  # tasks/test_piper_component_lifecycle.sh.
+  test-piper-lifecycle: tasks/test_piper_component_lifecycle.sh
+
   # Speaks test phrases with piper voices through the tunneled host pulse
   # server, installing each voice's snap component on demand; see
   # tests/snap/speak_piper_voices.py. With no arguments

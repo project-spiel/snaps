@@ -1,0 +1,8 @@
+#!/bin/sh
+#
+# Create the shared voice directory before any voice component is installed,
+# so speech-provider-piper starts successfully with no voices installed.
+#
+set -e
+
+mkdir -p "$SNAP_DATA/voices"

@@ -1,0 +1,10 @@
+#!/bin/sh
+#
+# Snap refreshes get a new revision-specific $SNAP_DATA directory. Recreate
+# the shared voice directory there so the provider can start with no voices
+# installed. snapd copies the previous revision's data, so existing voice
+# links are preserved.
+#
+set -e
+
+mkdir -p "$SNAP_DATA/voices"

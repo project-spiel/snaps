@@ -12,6 +12,12 @@ actions:
   #   workshop run silent install speech-provider-piper speech-provider-espeak orca-spiel
   install: tasks/install_snaps.sh "$@"
 
+  # Exercises Piper voice component install/remove behavior; see
+  # tasks/test_piper_component_lifecycle.sh. Requires the built snaps and
+  # components in output/snaps:
+  #   workshop run silent test-piper-lifecycle
+  test-piper-lifecycle: tasks/test_piper_component_lifecycle.sh
+
   # Speaks test phrases with piper voices, installing each voice's snap
   # component on demand; see tests/snap/speak_piper_voices.py.
   # The snaps must

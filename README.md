@@ -116,6 +116,13 @@ $ sudo snap install --dangerous ./output/snaps/speech-provider-piper_0.1_amd64.s
 $ sudo snap install --dangerous ./output/snaps/speech-provider-piper+voices-es-mx-claude-high_0.1.comp
 ```
 
+The main snap creates the shared voice directory on install, so the provider
+can start with no voices installed. Installing a component adds its voice;
+removing the last component removes its voice but leaves the provider usable:
+```bash
+$ sudo snap remove speech-provider-piper+voices-es-mx-claude-high
+```
+
 ### Managing speech providers and voices
 
 View installed voices and speech providers:

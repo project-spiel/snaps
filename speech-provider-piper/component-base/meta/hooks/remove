@@ -1,0 +1,25 @@
+#!/bin/sh
+#
+# Remove the voice symlinks this component created in the shared voices
+# directory. The directory itself is left in place: the snap's own
+# install/post-refresh hooks create it, and the provider must be able to start
+# with an empty voice list.
+#
+set -e
+
+TARGET_DIR="$SNAP_DATA/voices"
+
+# $SNAP_COMPONENT is the component's active mount, e.g.
+# /snap/speech-provider-piper/components/mnt/voices-en-us-amy-medium/x1.
+# Remove every link into this component's mount directory, regardless of
+# revision or whether the component still ships that voice, while leaving
+# other components' links alone.
+if [ -n "${SNAP_COMPONENT:-}" ] && [ -d "$TARGET_DIR" ] && [ ! -L "$TARGET_DIR" ]; then
+    component_mount_dir=$(dirname "$SNAP_COMPONENT")
+    for link in "$TARGET_DIR"/*; do
+        [ -L "$link" ] || continue
+        case "$(readlink "$link")" in
+            "$component_mount_dir"/*) rm -f "$link" ;;
+        esac
+    done
+fi

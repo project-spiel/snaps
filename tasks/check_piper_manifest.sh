@@ -16,6 +16,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/.."
 
 python3 -B speech-provider-piper/tests/test_generate_snapcraft.py
+python3 -B speech-provider-piper/tests/test_component_hooks.py
 python3 -B -m unittest discover -s tests/unit
 
 temp_dir="$(mktemp -d)"

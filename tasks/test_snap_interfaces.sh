@@ -121,6 +121,11 @@ if [ "$HOST_AUDIO" = false ]; then
 fi
 
 tasks/install_snaps.sh "${SNAP_NAMES[@]}"
+
+# Verify voice component install/remove behavior before the speech
+# checks install the components they need on demand.
+tasks/test_piper_component_lifecycle.sh
+
 sudo snap connect orca-spiel:speech-provider-piper speech-provider-piper:speech-provider
 sudo snap connect orca-spiel:speech-provider-espeak speech-provider-espeak:speech-provider
 python3 -m tests.snap.speak_piper_voices

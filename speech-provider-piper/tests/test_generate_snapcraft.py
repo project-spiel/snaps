@@ -124,6 +124,22 @@ class GenerateSnapcraftTests(unittest.TestCase):
         )
         self.assertIn("summary: sr-RS serbski_institut voice for Piper", manifest)
 
+    def test_generated_components_declare_lifecycle_hooks(self) -> None:
+        self.voices.write_text(
+            "en-US: {test_phrase: Hello, voices: [amy-medium]}\n",
+            encoding="utf-8",
+        )
+        result = self.generate()
+        self.assertEqual(0, result.returncode, result.stderr)
+        manifest = self.output.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "meta/hooks/remove: (component/voices-en-us-amy-medium)/meta/hooks/remove",
+            manifest,
+        )
+        component = manifest.split("components:\n", 1)[1]
+        self.assertIn("      remove: {}", component)
+
     def test_x_low_quality_sanitizes_component_name(self) -> None:
         # x_low is a valid piper quality, so its underscore must be
         # sanitized out of the component name as well; the .onnx file

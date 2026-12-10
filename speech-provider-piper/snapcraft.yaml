@@ -95,8 +95,10 @@ parts:
     build-environment:
       - USE_SYSTEM_ESPEAK: "1"
     meson-parameters:
-      # Populated at runtime by voice component install/post-refresh hooks
-      # Must match TARGET_DIR in component-hooks/install and component-hooks/post-refresh
+      # Populated at runtime by the snap's install/post-refresh hooks and the
+      # voice components' install/post-refresh hooks
+      # Must match TARGET_DIR in component-base/meta/hooks/install and
+      # component-base/meta/hooks/post-refresh
       - -Dvoices_dir=/var/snap/$SNAPCRAFT_PROJECT_NAME/current/voices/
     override-build: |
       # Some dependencies (e.g. sonata) require a nightly rust toolchain
@@ -146,6 +148,7 @@ parts:
       cs_CZ-jirka-medium/cs_CZ-jirka-medium.onnx.json: (component/voices-cs-cz-jirka-medium)/cs_CZ-jirka-medium.onnx.json
       meta/hooks/install: (component/voices-cs-cz-jirka-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-cs-cz-jirka-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-cs-cz-jirka-medium)/meta/hooks/remove
 
   voices-da-dk-talesyntese-medium:
     plugin: dump
@@ -168,6 +171,7 @@ parts:
       da_DK-talesyntese-medium/da_DK-talesyntese-medium.onnx.json: (component/voices-da-dk-talesyntese-medium)/da_DK-talesyntese-medium.onnx.json
       meta/hooks/install: (component/voices-da-dk-talesyntese-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-da-dk-talesyntese-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-da-dk-talesyntese-medium)/meta/hooks/remove
 
   voices-de-de-thorsten-medium:
     plugin: dump
@@ -190,6 +194,7 @@ parts:
       de_DE-thorsten-medium/de_DE-thorsten-medium.onnx.json: (component/voices-de-de-thorsten-medium)/de_DE-thorsten-medium.onnx.json
       meta/hooks/install: (component/voices-de-de-thorsten-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-de-de-thorsten-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-de-de-thorsten-medium)/meta/hooks/remove
 
   voices-el-gr-joy-medium:
     plugin: dump
@@ -212,6 +217,7 @@ parts:
       el_GR-joy-medium/el_GR-joy-medium.onnx.json: (component/voices-el-gr-joy-medium)/el_GR-joy-medium.onnx.json
       meta/hooks/install: (component/voices-el-gr-joy-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-el-gr-joy-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-el-gr-joy-medium)/meta/hooks/remove
 
   voices-en-gb-alan-medium:
     plugin: dump
@@ -234,6 +240,7 @@ parts:
       en_GB-alan-medium/en_GB-alan-medium.onnx.json: (component/voices-en-gb-alan-medium)/en_GB-alan-medium.onnx.json
       meta/hooks/install: (component/voices-en-gb-alan-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-en-gb-alan-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-en-gb-alan-medium)/meta/hooks/remove
 
   voices-en-gb-alba-medium:
     plugin: dump
@@ -256,6 +263,7 @@ parts:
       en_GB-alba-medium/en_GB-alba-medium.onnx.json: (component/voices-en-gb-alba-medium)/en_GB-alba-medium.onnx.json
       meta/hooks/install: (component/voices-en-gb-alba-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-en-gb-alba-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-en-gb-alba-medium)/meta/hooks/remove
 
   voices-en-gb-cori-medium:
     plugin: dump
@@ -278,6 +286,7 @@ parts:
       en_GB-cori-medium/en_GB-cori-medium.onnx.json: (component/voices-en-gb-cori-medium)/en_GB-cori-medium.onnx.json
       meta/hooks/install: (component/voices-en-gb-cori-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-en-gb-cori-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-en-gb-cori-medium)/meta/hooks/remove
 
   voices-en-us-amy-medium:
     plugin: dump
@@ -300,6 +309,7 @@ parts:
       en_US-amy-medium/en_US-amy-medium.onnx.json: (component/voices-en-us-amy-medium)/en_US-amy-medium.onnx.json
       meta/hooks/install: (component/voices-en-us-amy-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-en-us-amy-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-en-us-amy-medium)/meta/hooks/remove
 
   voices-en-us-lessac-medium:
     plugin: dump
@@ -322,6 +332,7 @@ parts:
       en_US-lessac-medium/en_US-lessac-medium.onnx.json: (component/voices-en-us-lessac-medium)/en_US-lessac-medium.onnx.json
       meta/hooks/install: (component/voices-en-us-lessac-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-en-us-lessac-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-en-us-lessac-medium)/meta/hooks/remove
 
   voices-en-us-ryan-medium:
     plugin: dump
@@ -344,6 +355,7 @@ parts:
       en_US-ryan-medium/en_US-ryan-medium.onnx.json: (component/voices-en-us-ryan-medium)/en_US-ryan-medium.onnx.json
       meta/hooks/install: (component/voices-en-us-ryan-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-en-us-ryan-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-en-us-ryan-medium)/meta/hooks/remove
 
   voices-es-mx-claude-high:
     plugin: dump
@@ -366,6 +378,7 @@ parts:
       es_MX-claude-high/es_MX-claude-high.onnx.json: (component/voices-es-mx-claude-high)/es_MX-claude-high.onnx.json
       meta/hooks/install: (component/voices-es-mx-claude-high)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-es-mx-claude-high)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-es-mx-claude-high)/meta/hooks/remove
 
   voices-fi-fi-harri-medium:
     plugin: dump
@@ -388,6 +401,7 @@ parts:
       fi_FI-harri-medium/fi_FI-harri-medium.onnx.json: (component/voices-fi-fi-harri-medium)/fi_FI-harri-medium.onnx.json
       meta/hooks/install: (component/voices-fi-fi-harri-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-fi-fi-harri-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-fi-fi-harri-medium)/meta/hooks/remove
 
   voices-fr-fr-siwis-medium:
     plugin: dump
@@ -410,6 +424,7 @@ parts:
       fr_FR-siwis-medium/fr_FR-siwis-medium.onnx.json: (component/voices-fr-fr-siwis-medium)/fr_FR-siwis-medium.onnx.json
       meta/hooks/install: (component/voices-fr-fr-siwis-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-fr-fr-siwis-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-fr-fr-siwis-medium)/meta/hooks/remove
 
   voices-hu-hu-anna-medium:
     plugin: dump
@@ -432,6 +447,7 @@ parts:
       hu_HU-anna-medium/hu_HU-anna-medium.onnx.json: (component/voices-hu-hu-anna-medium)/hu_HU-anna-medium.onnx.json
       meta/hooks/install: (component/voices-hu-hu-anna-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-hu-hu-anna-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-hu-hu-anna-medium)/meta/hooks/remove
 
   voices-it-it-paola-medium:
     plugin: dump
@@ -454,6 +470,7 @@ parts:
       it_IT-paola-medium/it_IT-paola-medium.onnx.json: (component/voices-it-it-paola-medium)/it_IT-paola-medium.onnx.json
       meta/hooks/install: (component/voices-it-it-paola-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-it-it-paola-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-it-it-paola-medium)/meta/hooks/remove
 
   voices-nl-nl-pim-medium:
     plugin: dump
@@ -476,6 +493,7 @@ parts:
       nl_NL-pim-medium/nl_NL-pim-medium.onnx.json: (component/voices-nl-nl-pim-medium)/nl_NL-pim-medium.onnx.json
       meta/hooks/install: (component/voices-nl-nl-pim-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-nl-nl-pim-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-nl-nl-pim-medium)/meta/hooks/remove
 
   voices-no-no-talesyntese-medium:
     plugin: dump
@@ -498,6 +516,7 @@ parts:
       no_NO-talesyntese-medium/no_NO-talesyntese-medium.onnx.json: (component/voices-no-no-talesyntese-medium)/no_NO-talesyntese-medium.onnx.json
       meta/hooks/install: (component/voices-no-no-talesyntese-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-no-no-talesyntese-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-no-no-talesyntese-medium)/meta/hooks/remove
 
   voices-pl-pl-gosia-medium:
     plugin: dump
@@ -520,6 +539,7 @@ parts:
       pl_PL-gosia-medium/pl_PL-gosia-medium.onnx.json: (component/voices-pl-pl-gosia-medium)/pl_PL-gosia-medium.onnx.json
       meta/hooks/install: (component/voices-pl-pl-gosia-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-pl-pl-gosia-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-pl-pl-gosia-medium)/meta/hooks/remove
 
   voices-pt-br-faber-medium:
     plugin: dump
@@ -542,6 +562,7 @@ parts:
       pt_BR-faber-medium/pt_BR-faber-medium.onnx.json: (component/voices-pt-br-faber-medium)/pt_BR-faber-medium.onnx.json
       meta/hooks/install: (component/voices-pt-br-faber-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-pt-br-faber-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-pt-br-faber-medium)/meta/hooks/remove
 
   voices-ro-ro-mihai-medium:
     plugin: dump
@@ -564,6 +585,7 @@ parts:
       ro_RO-mihai-medium/ro_RO-mihai-medium.onnx.json: (component/voices-ro-ro-mihai-medium)/ro_RO-mihai-medium.onnx.json
       meta/hooks/install: (component/voices-ro-ro-mihai-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-ro-ro-mihai-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-ro-ro-mihai-medium)/meta/hooks/remove
 
   voices-ru-ru-irina-medium:
     plugin: dump
@@ -586,6 +608,7 @@ parts:
       ru_RU-irina-medium/ru_RU-irina-medium.onnx.json: (component/voices-ru-ru-irina-medium)/ru_RU-irina-medium.onnx.json
       meta/hooks/install: (component/voices-ru-ru-irina-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-ru-ru-irina-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-ru-ru-irina-medium)/meta/hooks/remove
 
   voices-sr-rs-serbski-institut-medium:
     plugin: dump
@@ -608,6 +631,7 @@ parts:
       sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx.json: (component/voices-sr-rs-serbski-institut-medium)/sr_RS-serbski_institut-medium.onnx.json
       meta/hooks/install: (component/voices-sr-rs-serbski-institut-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-sr-rs-serbski-institut-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-sr-rs-serbski-institut-medium)/meta/hooks/remove
 
   voices-sv-se-nst-medium:
     plugin: dump
@@ -630,6 +654,7 @@ parts:
       sv_SE-nst-medium/sv_SE-nst-medium.onnx.json: (component/voices-sv-se-nst-medium)/sv_SE-nst-medium.onnx.json
       meta/hooks/install: (component/voices-sv-se-nst-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-sv-se-nst-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-sv-se-nst-medium)/meta/hooks/remove
 
   voices-tr-tr-dfki-medium:
     plugin: dump
@@ -652,6 +677,7 @@ parts:
       tr_TR-dfki-medium/tr_TR-dfki-medium.onnx.json: (component/voices-tr-tr-dfki-medium)/tr_TR-dfki-medium.onnx.json
       meta/hooks/install: (component/voices-tr-tr-dfki-medium)/meta/hooks/install
       meta/hooks/post-refresh: (component/voices-tr-tr-dfki-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-tr-tr-dfki-medium)/meta/hooks/remove
 
 components:
   voices-cs-cz-jirka-medium:
@@ -662,6 +688,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-da-dk-talesyntese-medium:
     type: standard
@@ -671,6 +698,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-de-de-thorsten-medium:
     type: standard
@@ -680,6 +708,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-el-gr-joy-medium:
     type: standard
@@ -689,6 +718,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-en-gb-alan-medium:
     type: standard
@@ -698,6 +728,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-en-gb-alba-medium:
     type: standard
@@ -707,6 +738,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-en-gb-cori-medium:
     type: standard
@@ -716,6 +748,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-en-us-amy-medium:
     type: standard
@@ -725,6 +758,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-en-us-lessac-medium:
     type: standard
@@ -734,6 +768,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-en-us-ryan-medium:
     type: standard
@@ -743,6 +778,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-es-mx-claude-high:
     type: standard
@@ -752,6 +788,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-fi-fi-harri-medium:
     type: standard
@@ -761,6 +798,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-fr-fr-siwis-medium:
     type: standard
@@ -770,6 +808,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-hu-hu-anna-medium:
     type: standard
@@ -779,6 +818,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-it-it-paola-medium:
     type: standard
@@ -788,6 +828,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-nl-nl-pim-medium:
     type: standard
@@ -797,6 +838,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-no-no-talesyntese-medium:
     type: standard
@@ -806,6 +848,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-pl-pl-gosia-medium:
     type: standard
@@ -815,6 +858,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-pt-br-faber-medium:
     type: standard
@@ -824,6 +868,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-ro-ro-mihai-medium:
     type: standard
@@ -833,6 +878,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-ru-ru-irina-medium:
     type: standard
@@ -842,6 +888,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-sr-rs-serbski-institut-medium:
     type: standard
@@ -851,6 +898,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-sv-se-nst-medium:
     type: standard
@@ -860,6 +908,7 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
 
   voices-tr-tr-dfki-medium:
     type: standard
@@ -869,3 +918,4 @@ components:
     hooks:
       install: {}
       post-refresh: {}
+      remove: {}
