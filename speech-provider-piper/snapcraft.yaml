@@ -138,6 +138,10 @@ parts:
     override-build: |
       set -eu
       "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
+        "$CRAFT_PART_INSTALL/af_ZA-google-medium" \
+        "$CRAFT_PART_SRC/meta/hooks" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/af/af_ZA/google/medium"
+      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
         "$CRAFT_PART_INSTALL/ar_JO-kareem-medium" \
         "$CRAFT_PART_SRC/meta/hooks" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium"
@@ -145,6 +149,10 @@ parts:
         "$CRAFT_PART_INSTALL/ar_JO-clartts-medium" \
         "$CRAFT_PART_SRC/meta/hooks" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/clartts/medium"
+      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
+        "$CRAFT_PART_INSTALL/bg_BG-dimitar-medium" \
+        "$CRAFT_PART_SRC/meta/hooks" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/bg/bg_BG/dimitar/medium"
       "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
         "$CRAFT_PART_INSTALL/cs_CZ-jirka-medium" \
         "$CRAFT_PART_SRC/meta/hooks" \
@@ -186,6 +194,18 @@ parts:
         "$CRAFT_PART_SRC/meta/hooks" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium"
       "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
+        "$CRAFT_PART_INSTALL/es_AR-daniela-high" \
+        "$CRAFT_PART_SRC/meta/hooks" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_AR/daniela/high"
+      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
+        "$CRAFT_PART_INSTALL/es_ES-davefx-medium" \
+        "$CRAFT_PART_SRC/meta/hooks" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium"
+      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
+        "$CRAFT_PART_INSTALL/es_ES-sharvard-medium" \
+        "$CRAFT_PART_SRC/meta/hooks" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/sharvard/medium"
+      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
         "$CRAFT_PART_INSTALL/es_MX-claude-high" \
         "$CRAFT_PART_SRC/meta/hooks" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high"
@@ -209,6 +229,10 @@ parts:
         "$CRAFT_PART_INSTALL/ko_KR-kss-medium" \
         "$CRAFT_PART_SRC/meta/hooks" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/ko/ko_KR/kss/medium"
+      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
+        "$CRAFT_PART_INSTALL/lv_LV-aivars-medium" \
+        "$CRAFT_PART_SRC/meta/hooks" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/lv/lv_LV/aivars/medium"
       "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
         "$CRAFT_PART_INSTALL/nl_NL-pim-medium" \
         "$CRAFT_PART_SRC/meta/hooks" \
@@ -238,6 +262,14 @@ parts:
         "$CRAFT_PART_SRC/meta/hooks" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium"
       "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
+        "$CRAFT_PART_INSTALL/sq_AL-edon-medium" \
+        "$CRAFT_PART_SRC/meta/hooks" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/sq/sq_AL/edon/medium"
+      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
+        "$CRAFT_PART_INSTALL/sl_SI-artur-medium" \
+        "$CRAFT_PART_SRC/meta/hooks" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/sl/sl_SI/artur/medium"
+      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
         "$CRAFT_PART_INSTALL/sv_SE-nst-medium" \
         "$CRAFT_PART_SRC/meta/hooks" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/sv/sv_SE/nst/medium"
@@ -246,8 +278,10 @@ parts:
         "$CRAFT_PART_SRC/meta/hooks" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium"
     organize:
+      af_ZA-google-medium: (component/voices-af-za-google-medium)
       ar_JO-kareem-medium: (component/voices-ar-jo-kareem-medium)
       ar_JO-clartts-medium: (component/voices-ar-jo-clartts-medium)
+      bg_BG-dimitar-medium: (component/voices-bg-bg-dimitar-medium)
       cs_CZ-jirka-medium: (component/voices-cs-cz-jirka-medium)
       da_DK-talesyntese-medium: (component/voices-da-dk-talesyntese-medium)
       de_DE-thorsten-medium: (component/voices-de-de-thorsten-medium)
@@ -258,12 +292,16 @@ parts:
       en_US-amy-medium: (component/voices-en-us-amy-medium)
       en_US-lessac-medium: (component/voices-en-us-lessac-medium)
       en_US-ryan-medium: (component/voices-en-us-ryan-medium)
+      es_AR-daniela-high: (component/voices-es-ar-daniela-high)
+      es_ES-davefx-medium: (component/voices-es-es-davefx-medium)
+      es_ES-sharvard-medium: (component/voices-es-es-sharvard-medium)
       es_MX-claude-high: (component/voices-es-mx-claude-high)
       fi_FI-harri-medium: (component/voices-fi-fi-harri-medium)
       fr_FR-siwis-medium: (component/voices-fr-fr-siwis-medium)
       hu_HU-anna-medium: (component/voices-hu-hu-anna-medium)
       it_IT-paola-medium: (component/voices-it-it-paola-medium)
       ko_KR-kss-medium: (component/voices-ko-kr-kss-medium)
+      lv_LV-aivars-medium: (component/voices-lv-lv-aivars-medium)
       nl_NL-pim-medium: (component/voices-nl-nl-pim-medium)
       no_NO-talesyntese-medium: (component/voices-no-no-talesyntese-medium)
       pl_PL-gosia-medium: (component/voices-pl-pl-gosia-medium)
@@ -271,10 +309,22 @@ parts:
       ro_RO-mihai-medium: (component/voices-ro-ro-mihai-medium)
       ru_RU-irina-medium: (component/voices-ru-ru-irina-medium)
       sr_RS-serbski_institut-medium: (component/voices-sr-rs-serbski-institut-medium)
+      sq_AL-edon-medium: (component/voices-sq-al-edon-medium)
+      sl_SI-artur-medium: (component/voices-sl-si-artur-medium)
       sv_SE-nst-medium: (component/voices-sv-se-nst-medium)
       tr_TR-dfki-medium: (component/voices-tr-tr-dfki-medium)
 
 components:
+  voices-af-za-google-medium:
+    type: standard
+    summary: af-ZA google voice for Piper
+    description: af-ZA google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-ar-jo-kareem-medium:
     type: standard
     summary: ar-JO kareem voice for Piper
@@ -289,6 +339,16 @@ components:
     type: standard
     summary: ar-JO clartts voice for Piper
     description: ar-JO clartts voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-bg-bg-dimitar-medium:
+    type: standard
+    summary: bg-BG dimitar voice for Piper
+    description: bg-BG dimitar voice for Piper
     version: '0.1'
     hooks:
       install: {}
@@ -395,6 +455,36 @@ components:
       post-refresh: {}
       remove: {}
 
+  voices-es-ar-daniela-high:
+    type: standard
+    summary: es-AR daniela voice for Piper
+    description: es-AR daniela voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-es-es-davefx-medium:
+    type: standard
+    summary: es-ES davefx voice for Piper
+    description: es-ES davefx voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-es-es-sharvard-medium:
+    type: standard
+    summary: es-ES sharvard voice for Piper
+    description: es-ES sharvard voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-es-mx-claude-high:
     type: standard
     summary: es-MX claude voice for Piper
@@ -449,6 +539,16 @@ components:
     type: standard
     summary: ko-KR kss voice for Piper
     description: ko-KR kss voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-lv-lv-aivars-medium:
+    type: standard
+    summary: lv-LV aivars voice for Piper
+    description: lv-LV aivars voice for Piper
     version: '0.1'
     hooks:
       install: {}
@@ -519,6 +619,26 @@ components:
     type: standard
     summary: sr-RS serbski_institut voice for Piper
     description: sr-RS serbski_institut voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-sq-al-edon-medium:
+    type: standard
+    summary: sq-AL edon voice for Piper
+    description: sq-AL edon voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-sl-si-artur-medium:
+    type: standard
+    summary: sl-SI artur voice for Piper
+    description: sl-SI artur voice for Piper
     version: '0.1'
     hooks:
       install: {}

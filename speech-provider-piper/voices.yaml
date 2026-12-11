@@ -8,11 +8,19 @@
 # Browse and listen to voice samples at
 # https://rhasspy.github.io/piper-samples/
 #
+af-ZA:
+  test_phrase: Die vinnige bruin jakkals spring oor die lui hond.
+  voices:
+    - google-medium
 ar-JO:
   test_phrase: نص حكيم له سر قاطع وذو شأن عظيم مكتوب على ثوب أخضر ومغلف بجلد أزرق.
   voices:
     - kareem-medium
     - clartts-medium
+bg-BG:
+  test_phrase: Бързата кафява лисица скача през мързеливото куче.
+  voices:
+    - dimitar-medium
 cs-CZ:
   test_phrase: Příliš žluťoučký kůň úpěl ďábelské ódy.
   voices:
@@ -41,6 +49,15 @@ en-US:
     - amy-medium
     - lessac-medium
     - ryan-medium
+es-AR:
+  test_phrase: El pibe tomó mate en el balcón mientras veía llover en Buenos Aires.
+  voices:
+    - daniela-high
+es-ES:
+  test_phrase: La niña de Zaragoza bebe zumo de piña mientras su abuelo lee el periódico.
+  voices:
+    - davefx-medium
+    - sharvard-medium
 es-MX:
   test_phrase: El veloz murciélago hindú comía feliz cardillo y kiwi.
   voices:
@@ -90,6 +107,23 @@ ko-KR:
   test_phrase: 다람쥐 헌 쳇바퀴에 타고파.
   voices:
     - kss-medium
+# lt-LT is disabled: lt_LT-ingute-medium and lt_LT-reginute1-medium were
+# trained with piper's "lithuanian" phonemizer, which speech-provider-piper's
+# phonemizer backend (sonata-piper) does not implement; the piper1-gpl
+# snapshot the provider is built against has no "lithuanian" phonemizer
+# either (its voice loader rejects the type). Re-enabling these entries
+# without a lithuanian phonemizer in sonata-piper fails the component build
+# (see the phonemizer check in generate_snapcraft.sh) instead of shipping
+# unintelligible audio.
+#lt-LT:
+#  test_phrase: Geri vaikai mėgsta skaityti knygas ir žaisti lauke.
+#  voices:
+#    - ingute-medium
+#    - reginute1-medium
+lv-LV:
+  test_phrase: Zaķis ātri lec pāri zaļai pļavai.
+  voices:
+    - aivars-medium
 nl-NL:
   test_phrase: Pa's wijze lynx bezag vroom het fikse aquaduct.
   voices:
@@ -118,6 +152,14 @@ sr-RS:
   test_phrase: Dubljenje žlebova u kvarcu dosađivalo je dostavljačima iz udoline.
   voices:
     - serbski_institut-medium
+sq-AL:
+  test_phrase: Dhelpra e shpejtë ngjyrë kafe kërce mbi qenin e përgjumur.
+  voices:
+    - edon-medium
+sl-SI:
+  test_phrase: Rjavi lisjak hitro skače čez lenega psa.
+  voices:
+    - artur-medium
 sv-SE:
   test_phrase: Flygande bäckasiner söka hwila på mjuka tuvor.
   voices:
