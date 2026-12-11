@@ -4,7 +4,7 @@
 # component hooks, and validates that the config's phonemizer is one
 # speech-provider-piper can synthesize with. Invoked once per voice listed
 # in voices.yaml by the voice part's override-build (see
-# generate_snapcraft.sh), so a voice needing an unsupported phonemizer
+# generate_snapcraft.py), so a voice needing an unsupported phonemizer
 # fails the build instead of being packaged.
 #
 # Usage: fetch_voice.sh <voice-dir> <hooks-dir> <base-url>

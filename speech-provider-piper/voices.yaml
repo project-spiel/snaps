@@ -78,7 +78,7 @@ fr-FR:
 # espeak-ng's "he" voice feeds the model a G2P it was not trained on.
 # Re-enabling this entry without a "hebrew" phonemizer in sonata-piper
 # fails the component build (see the phonemizer check in
-# generate_snapcraft.sh) instead of shipping unintelligible audio.
+# generate_snapcraft.py) instead of shipping unintelligible audio.
 #he-IL:
 #  test_phrase: דג סקרן שט בים מלוח ופתעם לפתע מצא לו חברה.
 #  voices:
@@ -97,7 +97,7 @@ it-IT:
 # (sonata-piper) only implements "espeak" (with its internal tashkeel
 # special case for Arabic). Re-enabling this entry without a "japanese"
 # phonemizer in sonata-piper fails the component build (see the
-# phonemizer check in generate_snapcraft.sh) instead of shipping
+# phonemizer check in generate_snapcraft.py) instead of shipping
 # unintelligible audio.
 #ja-JP:
 #  test_phrase: いろはにほへと ちりぬるを わかよたれそ つねならむ うゐのおくやま けふこえて あさきゆめみし ゑひもせすん
@@ -113,7 +113,7 @@ ko-KR:
 # snapshot the provider is built against has no "lithuanian" phonemizer
 # either (its voice loader rejects the type). Re-enabling these entries
 # without a lithuanian phonemizer in sonata-piper fails the component build
-# (see the phonemizer check in generate_snapcraft.sh) instead of shipping
+# (see the phonemizer check in generate_snapcraft.py) instead of shipping
 # unintelligible audio.
 #lt-LT:
 #  test_phrase: Geri vaikai mėgsta skaityti knygas ir žaisti lauke.

@@ -23,6 +23,6 @@ temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT
 generated_manifest="$temp_dir/speech-provider-piper-snapcraft.yaml"
 
-speech-provider-piper/generate_snapcraft.sh "$generated_manifest"
+speech-provider-piper/generate_snapcraft.py "$generated_manifest"
 
 diff -u speech-provider-piper/snapcraft.yaml "$generated_manifest"

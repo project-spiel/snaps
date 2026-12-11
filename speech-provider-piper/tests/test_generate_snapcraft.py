@@ -23,9 +23,8 @@ class GenerateSnapcraftTests(unittest.TestCase):
         self.fixture = Path(self.temp_dir.name)
         for filename in (
             "fetch_voice.sh",
-            "generate_snapcraft.sh",
-            "snapcraft.yaml.in",
-            "validate_yaml.py",
+            "generate_snapcraft.py",
+            "snapcraft.yaml.j2",
         ):
             shutil.copy2(PIPER_DIR / filename, self.fixture / filename)
 
@@ -48,7 +47,7 @@ class GenerateSnapcraftTests(unittest.TestCase):
 
     def generate(self) -> subprocess.CompletedProcess:
         return subprocess.run(
-            ["bash", str(self.fixture / "generate_snapcraft.sh")],
+            ["python3", str(self.fixture / "generate_snapcraft.py")],
             capture_output=True,
             check=False,
             text=True,
@@ -66,7 +65,7 @@ class GenerateSnapcraftTests(unittest.TestCase):
 
     def test_invalid_yaml_leaves_existing_manifest_unchanged(self) -> None:
         self.voices.write_text("en-US: [\n", encoding="utf-8")
-        self.assert_generation_fails("duplicate or invalid YAML in")
+        self.assert_generation_fails("invalid YAML in")
 
     def test_duplicate_locale_leaves_existing_manifest_unchanged(self) -> None:
         self.voices.write_text(
@@ -276,7 +275,7 @@ class GenerateSnapcraftTests(unittest.TestCase):
             "en-US: {test_phrase: Hello, voices: [amy-medium]}\n",
             encoding="utf-8",
         )
-        (self.fixture / "snapcraft.yaml.in").write_text(
+        (self.fixture / "snapcraft.yaml.j2").write_text(
             "not: valid: yaml: [\n", encoding="utf-8"
         )
         self.assert_generation_fails(
