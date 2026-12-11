@@ -111,6 +111,7 @@ while IFS=$'\t' read -r locale voice_id; do
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -121,6 +122,17 @@ while IFS=$'\t' read -r locale voice_id; do
       curl -L --fail --retry 3 \\
         -o "\$CRAFT_PART_INSTALL/${dir_name}/${onnx_file}.json" \\
         "${base_url}/${onnx_file}.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="\$(jq -r '.phoneme_type // "espeak"' \\
+        "\$CRAFT_PART_INSTALL/${dir_name}/${onnx_file}.json")"
+      if [ "\$phonemizer" != "espeak" ]; then
+        echo "Error: ${locale} ${name_lower} needs the '\$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       ${dir_name}/${onnx_file}: (component/${comp_name})/${onnx_file}
       ${dir_name}/${onnx_file}.json: (component/${comp_name})/${onnx_file}.json

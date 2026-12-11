@@ -127,12 +127,83 @@ parts:
       fi
       craftctl default
 
+  voices-ar-jo-kareem-medium:
+    plugin: dump
+    source: ./component-base
+    build-packages:
+      - curl
+      - ca-certificates
+      - jq
+    override-build: |
+      craftctl default
+      set -eu
+      mkdir -p "$CRAFT_PART_INSTALL/ar_JO-kareem-medium"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/ar_JO-kareem-medium/ar_JO-kareem-medium.onnx" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/ar_JO-kareem-medium/ar_JO-kareem-medium.onnx.json" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/ar_JO-kareem-medium/ar_JO-kareem-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: ar-JO kareem needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
+    organize:
+      ar_JO-kareem-medium/ar_JO-kareem-medium.onnx: (component/voices-ar-jo-kareem-medium)/ar_JO-kareem-medium.onnx
+      ar_JO-kareem-medium/ar_JO-kareem-medium.onnx.json: (component/voices-ar-jo-kareem-medium)/ar_JO-kareem-medium.onnx.json
+      meta/hooks/install: (component/voices-ar-jo-kareem-medium)/meta/hooks/install
+      meta/hooks/post-refresh: (component/voices-ar-jo-kareem-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-ar-jo-kareem-medium)/meta/hooks/remove
+
+  voices-ar-jo-clartts-medium:
+    plugin: dump
+    source: ./component-base
+    build-packages:
+      - curl
+      - ca-certificates
+      - jq
+    override-build: |
+      craftctl default
+      set -eu
+      mkdir -p "$CRAFT_PART_INSTALL/ar_JO-clartts-medium"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/ar_JO-clartts-medium/ar_JO-clartts-medium.onnx" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/ar_JO-clartts-medium/ar_JO-clartts-medium.onnx.json" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/ar_JO-clartts-medium/ar_JO-clartts-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: ar-JO clartts needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
+    organize:
+      ar_JO-clartts-medium/ar_JO-clartts-medium.onnx: (component/voices-ar-jo-clartts-medium)/ar_JO-clartts-medium.onnx
+      ar_JO-clartts-medium/ar_JO-clartts-medium.onnx.json: (component/voices-ar-jo-clartts-medium)/ar_JO-clartts-medium.onnx.json
+      meta/hooks/install: (component/voices-ar-jo-clartts-medium)/meta/hooks/install
+      meta/hooks/post-refresh: (component/voices-ar-jo-clartts-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-ar-jo-clartts-medium)/meta/hooks/remove
+
   voices-cs-cz-jirka-medium:
     plugin: dump
     source: ./component-base
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -143,6 +214,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/cs_CZ-jirka-medium/cs_CZ-jirka-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/cs/cs_CZ/jirka/medium/cs_CZ-jirka-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/cs_CZ-jirka-medium/cs_CZ-jirka-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: cs-CZ jirka needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       cs_CZ-jirka-medium/cs_CZ-jirka-medium.onnx: (component/voices-cs-cz-jirka-medium)/cs_CZ-jirka-medium.onnx
       cs_CZ-jirka-medium/cs_CZ-jirka-medium.onnx.json: (component/voices-cs-cz-jirka-medium)/cs_CZ-jirka-medium.onnx.json
@@ -156,6 +238,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -166,6 +249,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/da_DK-talesyntese-medium/da_DK-talesyntese-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/da/da_DK/talesyntese/medium/da_DK-talesyntese-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/da_DK-talesyntese-medium/da_DK-talesyntese-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: da-DK talesyntese needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       da_DK-talesyntese-medium/da_DK-talesyntese-medium.onnx: (component/voices-da-dk-talesyntese-medium)/da_DK-talesyntese-medium.onnx
       da_DK-talesyntese-medium/da_DK-talesyntese-medium.onnx.json: (component/voices-da-dk-talesyntese-medium)/da_DK-talesyntese-medium.onnx.json
@@ -179,6 +273,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -189,6 +284,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/de_DE-thorsten-medium/de_DE-thorsten-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/de_DE-thorsten-medium/de_DE-thorsten-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: de-DE thorsten needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       de_DE-thorsten-medium/de_DE-thorsten-medium.onnx: (component/voices-de-de-thorsten-medium)/de_DE-thorsten-medium.onnx
       de_DE-thorsten-medium/de_DE-thorsten-medium.onnx.json: (component/voices-de-de-thorsten-medium)/de_DE-thorsten-medium.onnx.json
@@ -202,6 +308,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -212,6 +319,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/el_GR-joy-medium/el_GR-joy-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/el/el_GR/joy/medium/el_GR-joy-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/el_GR-joy-medium/el_GR-joy-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: el-GR joy needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       el_GR-joy-medium/el_GR-joy-medium.onnx: (component/voices-el-gr-joy-medium)/el_GR-joy-medium.onnx
       el_GR-joy-medium/el_GR-joy-medium.onnx.json: (component/voices-el-gr-joy-medium)/el_GR-joy-medium.onnx.json
@@ -225,6 +343,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -235,6 +354,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/en_GB-alan-medium/en_GB-alan-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/en_GB-alan-medium/en_GB-alan-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: en-GB alan needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       en_GB-alan-medium/en_GB-alan-medium.onnx: (component/voices-en-gb-alan-medium)/en_GB-alan-medium.onnx
       en_GB-alan-medium/en_GB-alan-medium.onnx.json: (component/voices-en-gb-alan-medium)/en_GB-alan-medium.onnx.json
@@ -248,6 +378,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -258,6 +389,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/en_GB-alba-medium/en_GB-alba-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium/en_GB-alba-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/en_GB-alba-medium/en_GB-alba-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: en-GB alba needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       en_GB-alba-medium/en_GB-alba-medium.onnx: (component/voices-en-gb-alba-medium)/en_GB-alba-medium.onnx
       en_GB-alba-medium/en_GB-alba-medium.onnx.json: (component/voices-en-gb-alba-medium)/en_GB-alba-medium.onnx.json
@@ -271,6 +413,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -281,6 +424,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/en_GB-cori-medium/en_GB-cori-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/cori/medium/en_GB-cori-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/en_GB-cori-medium/en_GB-cori-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: en-GB cori needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       en_GB-cori-medium/en_GB-cori-medium.onnx: (component/voices-en-gb-cori-medium)/en_GB-cori-medium.onnx
       en_GB-cori-medium/en_GB-cori-medium.onnx.json: (component/voices-en-gb-cori-medium)/en_GB-cori-medium.onnx.json
@@ -294,6 +448,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -304,6 +459,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/en_US-amy-medium/en_US-amy-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/en_US-amy-medium/en_US-amy-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: en-US amy needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       en_US-amy-medium/en_US-amy-medium.onnx: (component/voices-en-us-amy-medium)/en_US-amy-medium.onnx
       en_US-amy-medium/en_US-amy-medium.onnx.json: (component/voices-en-us-amy-medium)/en_US-amy-medium.onnx.json
@@ -317,6 +483,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -327,6 +494,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/en_US-lessac-medium/en_US-lessac-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/en_US-lessac-medium/en_US-lessac-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: en-US lessac needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       en_US-lessac-medium/en_US-lessac-medium.onnx: (component/voices-en-us-lessac-medium)/en_US-lessac-medium.onnx
       en_US-lessac-medium/en_US-lessac-medium.onnx.json: (component/voices-en-us-lessac-medium)/en_US-lessac-medium.onnx.json
@@ -340,6 +518,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -350,6 +529,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/en_US-ryan-medium/en_US-ryan-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/en_US-ryan-medium/en_US-ryan-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: en-US ryan needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       en_US-ryan-medium/en_US-ryan-medium.onnx: (component/voices-en-us-ryan-medium)/en_US-ryan-medium.onnx
       en_US-ryan-medium/en_US-ryan-medium.onnx.json: (component/voices-en-us-ryan-medium)/en_US-ryan-medium.onnx.json
@@ -363,6 +553,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -373,6 +564,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/es_MX-claude-high/es_MX-claude-high.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high/es_MX-claude-high.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/es_MX-claude-high/es_MX-claude-high.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: es-MX claude needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       es_MX-claude-high/es_MX-claude-high.onnx: (component/voices-es-mx-claude-high)/es_MX-claude-high.onnx
       es_MX-claude-high/es_MX-claude-high.onnx.json: (component/voices-es-mx-claude-high)/es_MX-claude-high.onnx.json
@@ -386,6 +588,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -396,6 +599,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/fi_FI-harri-medium/fi_FI-harri-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/fi/fi_FI/harri/medium/fi_FI-harri-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/fi_FI-harri-medium/fi_FI-harri-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: fi-FI harri needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       fi_FI-harri-medium/fi_FI-harri-medium.onnx: (component/voices-fi-fi-harri-medium)/fi_FI-harri-medium.onnx
       fi_FI-harri-medium/fi_FI-harri-medium.onnx.json: (component/voices-fi-fi-harri-medium)/fi_FI-harri-medium.onnx.json
@@ -409,6 +623,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -419,6 +634,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/fr_FR-siwis-medium/fr_FR-siwis-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/fr_FR-siwis-medium/fr_FR-siwis-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: fr-FR siwis needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       fr_FR-siwis-medium/fr_FR-siwis-medium.onnx: (component/voices-fr-fr-siwis-medium)/fr_FR-siwis-medium.onnx
       fr_FR-siwis-medium/fr_FR-siwis-medium.onnx.json: (component/voices-fr-fr-siwis-medium)/fr_FR-siwis-medium.onnx.json
@@ -432,6 +658,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -442,6 +669,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/hu_HU-anna-medium/hu_HU-anna-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/hu/hu_HU/anna/medium/hu_HU-anna-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/hu_HU-anna-medium/hu_HU-anna-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: hu-HU anna needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       hu_HU-anna-medium/hu_HU-anna-medium.onnx: (component/voices-hu-hu-anna-medium)/hu_HU-anna-medium.onnx
       hu_HU-anna-medium/hu_HU-anna-medium.onnx.json: (component/voices-hu-hu-anna-medium)/hu_HU-anna-medium.onnx.json
@@ -455,6 +693,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -465,6 +704,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/it_IT-paola-medium/it_IT-paola-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/paola/medium/it_IT-paola-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/it_IT-paola-medium/it_IT-paola-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: it-IT paola needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       it_IT-paola-medium/it_IT-paola-medium.onnx: (component/voices-it-it-paola-medium)/it_IT-paola-medium.onnx
       it_IT-paola-medium/it_IT-paola-medium.onnx.json: (component/voices-it-it-paola-medium)/it_IT-paola-medium.onnx.json
@@ -472,12 +722,48 @@ parts:
       meta/hooks/post-refresh: (component/voices-it-it-paola-medium)/meta/hooks/post-refresh
       meta/hooks/remove: (component/voices-it-it-paola-medium)/meta/hooks/remove
 
+  voices-ko-kr-kss-medium:
+    plugin: dump
+    source: ./component-base
+    build-packages:
+      - curl
+      - ca-certificates
+      - jq
+    override-build: |
+      craftctl default
+      set -eu
+      mkdir -p "$CRAFT_PART_INSTALL/ko_KR-kss-medium"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/ko_KR-kss-medium/ko_KR-kss-medium.onnx" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ko/ko_KR/kss/medium/ko_KR-kss-medium.onnx"
+      curl -L --fail --retry 3 \
+        -o "$CRAFT_PART_INSTALL/ko_KR-kss-medium/ko_KR-kss-medium.onnx.json" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ko/ko_KR/kss/medium/ko_KR-kss-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/ko_KR-kss-medium/ko_KR-kss-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: ko-KR kss needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
+    organize:
+      ko_KR-kss-medium/ko_KR-kss-medium.onnx: (component/voices-ko-kr-kss-medium)/ko_KR-kss-medium.onnx
+      ko_KR-kss-medium/ko_KR-kss-medium.onnx.json: (component/voices-ko-kr-kss-medium)/ko_KR-kss-medium.onnx.json
+      meta/hooks/install: (component/voices-ko-kr-kss-medium)/meta/hooks/install
+      meta/hooks/post-refresh: (component/voices-ko-kr-kss-medium)/meta/hooks/post-refresh
+      meta/hooks/remove: (component/voices-ko-kr-kss-medium)/meta/hooks/remove
+
   voices-nl-nl-pim-medium:
     plugin: dump
     source: ./component-base
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -488,6 +774,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/nl_NL-pim-medium/nl_NL-pim-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/nl_NL-pim-medium/nl_NL-pim-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: nl-NL pim needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       nl_NL-pim-medium/nl_NL-pim-medium.onnx: (component/voices-nl-nl-pim-medium)/nl_NL-pim-medium.onnx
       nl_NL-pim-medium/nl_NL-pim-medium.onnx.json: (component/voices-nl-nl-pim-medium)/nl_NL-pim-medium.onnx.json
@@ -501,6 +798,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -511,6 +809,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/no_NO-talesyntese-medium/no_NO-talesyntese-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/no/no_NO/talesyntese/medium/no_NO-talesyntese-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/no_NO-talesyntese-medium/no_NO-talesyntese-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: no-NO talesyntese needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       no_NO-talesyntese-medium/no_NO-talesyntese-medium.onnx: (component/voices-no-no-talesyntese-medium)/no_NO-talesyntese-medium.onnx
       no_NO-talesyntese-medium/no_NO-talesyntese-medium.onnx.json: (component/voices-no-no-talesyntese-medium)/no_NO-talesyntese-medium.onnx.json
@@ -524,6 +833,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -534,6 +844,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/pl_PL-gosia-medium/pl_PL-gosia-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/pl_PL-gosia-medium/pl_PL-gosia-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: pl-PL gosia needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       pl_PL-gosia-medium/pl_PL-gosia-medium.onnx: (component/voices-pl-pl-gosia-medium)/pl_PL-gosia-medium.onnx
       pl_PL-gosia-medium/pl_PL-gosia-medium.onnx.json: (component/voices-pl-pl-gosia-medium)/pl_PL-gosia-medium.onnx.json
@@ -547,6 +868,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -557,6 +879,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/pt_BR-faber-medium/pt_BR-faber-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/pt_BR-faber-medium/pt_BR-faber-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: pt-BR faber needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       pt_BR-faber-medium/pt_BR-faber-medium.onnx: (component/voices-pt-br-faber-medium)/pt_BR-faber-medium.onnx
       pt_BR-faber-medium/pt_BR-faber-medium.onnx.json: (component/voices-pt-br-faber-medium)/pt_BR-faber-medium.onnx.json
@@ -570,6 +903,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -580,6 +914,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/ro_RO-mihai-medium/ro_RO-mihai-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/ro_RO-mihai-medium/ro_RO-mihai-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: ro-RO mihai needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       ro_RO-mihai-medium/ro_RO-mihai-medium.onnx: (component/voices-ro-ro-mihai-medium)/ro_RO-mihai-medium.onnx
       ro_RO-mihai-medium/ro_RO-mihai-medium.onnx.json: (component/voices-ro-ro-mihai-medium)/ro_RO-mihai-medium.onnx.json
@@ -593,6 +938,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -603,6 +949,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/ru_RU-irina-medium/ru_RU-irina-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/ru_RU-irina-medium/ru_RU-irina-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: ru-RU irina needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       ru_RU-irina-medium/ru_RU-irina-medium.onnx: (component/voices-ru-ru-irina-medium)/ru_RU-irina-medium.onnx
       ru_RU-irina-medium/ru_RU-irina-medium.onnx.json: (component/voices-ru-ru-irina-medium)/ru_RU-irina-medium.onnx.json
@@ -616,6 +973,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -626,6 +984,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium/sr_RS-serbski_institut-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: sr-RS serbski_institut needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx: (component/voices-sr-rs-serbski-institut-medium)/sr_RS-serbski_institut-medium.onnx
       sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx.json: (component/voices-sr-rs-serbski-institut-medium)/sr_RS-serbski_institut-medium.onnx.json
@@ -639,6 +1008,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -649,6 +1019,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/sv_SE-nst-medium/sv_SE-nst-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/sv/sv_SE/nst/medium/sv_SE-nst-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/sv_SE-nst-medium/sv_SE-nst-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: sv-SE nst needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       sv_SE-nst-medium/sv_SE-nst-medium.onnx: (component/voices-sv-se-nst-medium)/sv_SE-nst-medium.onnx
       sv_SE-nst-medium/sv_SE-nst-medium.onnx.json: (component/voices-sv-se-nst-medium)/sv_SE-nst-medium.onnx.json
@@ -662,6 +1043,7 @@ parts:
     build-packages:
       - curl
       - ca-certificates
+      - jq
     override-build: |
       craftctl default
       set -eu
@@ -672,6 +1054,17 @@ parts:
       curl -L --fail --retry 3 \
         -o "$CRAFT_PART_INSTALL/tr_TR-dfki-medium/tr_TR-dfki-medium.onnx.json" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx.json"
+      # The provider's phonemizer backend (sonata-piper) only implements
+      # the "espeak" phoneme type (Arabic's tashkeel is applied
+      # internally). A voice config requesting another phonemizer would
+      # be synthesized with a G2P the model was not trained on, so fail
+      # the build instead of packaging broken audio.
+      phonemizer="$(jq -r '.phoneme_type // "espeak"' \
+        "$CRAFT_PART_INSTALL/tr_TR-dfki-medium/tr_TR-dfki-medium.onnx.json")"
+      if [ "$phonemizer" != "espeak" ]; then
+        echo "Error: tr-TR dfki needs the '$phonemizer' phonemizer, but speech-provider-piper only implements 'espeak'; see voices.yaml." >&2
+        exit 1
+      fi
     organize:
       tr_TR-dfki-medium/tr_TR-dfki-medium.onnx: (component/voices-tr-tr-dfki-medium)/tr_TR-dfki-medium.onnx
       tr_TR-dfki-medium/tr_TR-dfki-medium.onnx.json: (component/voices-tr-tr-dfki-medium)/tr_TR-dfki-medium.onnx.json
@@ -680,6 +1073,26 @@ parts:
       meta/hooks/remove: (component/voices-tr-tr-dfki-medium)/meta/hooks/remove
 
 components:
+  voices-ar-jo-kareem-medium:
+    type: standard
+    summary: ar-JO kareem voice for Piper
+    description: ar-JO kareem voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-ar-jo-clartts-medium:
+    type: standard
+    summary: ar-JO clartts voice for Piper
+    description: ar-JO clartts voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-cs-cz-jirka-medium:
     type: standard
     summary: cs-CZ jirka voice for Piper
@@ -824,6 +1237,16 @@ components:
     type: standard
     summary: it-IT paola voice for Piper
     description: it-IT paola voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-ko-kr-kss-medium:
+    type: standard
+    summary: ko-KR kss voice for Piper
+    description: ko-KR kss voice for Piper
     version: '0.1'
     hooks:
       install: {}
