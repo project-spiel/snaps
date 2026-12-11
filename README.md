@@ -27,9 +27,10 @@ Snap names are the directories containing a `snapcraft.yaml` file; make's build 
 
 ### Packaging a new voice
 Adding a new voice involves editing `speech-provider-piper/voices.yaml`. The
-manifest comes from that catalog and `snapcraft.yaml.in`. Install the jq-based
-`yq` (`sudo apt install yq` on Ubuntu), then run
-`./speech-provider-piper/generate_snapcraft.sh` and commit the regenerated
+manifest comes from that catalog rendered through `snapcraft.yaml.j2`.
+Install PyYAML and Jinja2 for the system Python (`sudo apt install
+python3-yaml python3-jinja2` on Ubuntu), then run
+`./speech-provider-piper/generate_snapcraft.py` and commit the regenerated
 `speech-provider-piper/snapcraft.yaml`. Invalid input leaves the existing manifest
 unchanged. The build targets also regenerate it when the inputs change, and CI
 checks that the committed manifest is up to date with

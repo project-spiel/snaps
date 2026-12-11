@@ -20,10 +20,11 @@ clean: clean-snaps
 	rm -rf "$(SNAP_OUTPUT_DIR)"
 	find . -type f -name '*.snap' -delete
 
-# speech-provider-piper's snapcraft.yaml is generated: it bundles one voice
-# component per voice listed in voices.yaml, appended to the static template.
-speech-provider-piper/snapcraft.yaml: speech-provider-piper/snapcraft.yaml.in speech-provider-piper/voices.yaml speech-provider-piper/generate_snapcraft.sh
-	cd speech-provider-piper && ./generate_snapcraft.sh
+# speech-provider-piper's snapcraft.yaml is generated: generate_snapcraft.py
+# renders snapcraft.yaml.j2 from voices.yaml, bundling one voice component
+# per listed voice.
+speech-provider-piper/snapcraft.yaml: speech-provider-piper/snapcraft.yaml.j2 speech-provider-piper/voices.yaml speech-provider-piper/generate_snapcraft.py
+	cd speech-provider-piper && ./generate_snapcraft.py
 
 # Building a snap just involves calling snapcraft pack in the directory
 # containing the snapcraft.yaml file and moving the resulting .snap file to
