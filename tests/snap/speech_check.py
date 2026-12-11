@@ -8,6 +8,7 @@ import math
 import os
 import re
 import select
+import shlex
 import signal
 import subprocess
 import sys
@@ -670,6 +671,8 @@ def run_monitored_speech(
         if capture_audio:
             # Play to the recorded sink without changing the server default.
             command_env = {**os.environ, "PULSE_SINK": CAPTURE_SINK}
+        # Show the command (including the text being spoken) as it runs.
+        print(shlex.join(command_args), file=sys.stderr, flush=True)
         command_process = subprocess.Popen(
             command_args,
             env=command_env,
