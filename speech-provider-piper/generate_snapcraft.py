@@ -42,6 +42,10 @@ MAX_COMPONENT_NAME_LENGTH = 40
 PIPER_VOICES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
 
 
+class GenerationError(Exception):
+    """A generation input or the rendered manifest failed validation."""
+
+
 class DuplicateKeyError(ValueError):
     """Raised when a YAML mapping defines the same key more than once."""
 
@@ -86,18 +90,21 @@ UniqueKeyLoader.add_constructor(
 
 
 def fail(message: str) -> NoReturn:
-    print(f"Error: {message}", file=sys.stderr)
-    raise SystemExit(1)
+    raise GenerationError(message)
 
 
-def load_voices(path: Path) -> dict[str, Any]:
+def load_voices(path: Path) -> list[dict[str, str]]:
+    """Load voices.yaml and validate it into per-voice template data."""
     try:
         with path.open(encoding="utf-8") as file:
-            return yaml.load(file, Loader=UniqueKeyLoader)
+            catalog = yaml.load(file, Loader=UniqueKeyLoader)
     except DuplicateKeyError as error:
         fail(str(error))
     except yaml.YAMLError as error:
         fail(f"invalid YAML in {path}: {error}")
+    if catalog is None:
+        fail(f"invalid Piper voice catalog: {path}: empty file")
+    return voice_entries(catalog, path)
 
 
 def voice_entries(catalog: dict[str, Any], path: Path) -> list[dict[str, str]]:
@@ -182,19 +189,21 @@ def voice_entries(catalog: dict[str, Any], path: Path) -> list[dict[str, str]]:
     return entries
 
 
-def render_manifest(voices: list[dict[str, str]]) -> str:
+def render_manifest(
+    voices: list[dict[str, str]], template: Path = TEMPLATE
+) -> str:
     environment = jinja2.Environment(
-        loader=jinja2.FileSystemLoader(TEMPLATE.parent),
+        loader=jinja2.FileSystemLoader(template.parent),
         trim_blocks=True,
         lstrip_blocks=True,
         keep_trailing_newline=True,
         undefined=jinja2.StrictUndefined,
     )
     try:
-        template = environment.get_template(TEMPLATE.name)
-        return template.render(voices=voices)
+        loaded_template = environment.get_template(template.name)
+        return loaded_template.render(voices=voices)
     except jinja2.TemplateError as error:
-        fail(f"invalid template {TEMPLATE}: {error}")
+        fail(f"invalid template {template}: {error}")
 
 
 def validate_manifest(manifest: str) -> None:
@@ -228,24 +237,31 @@ def write_atomically(output: Path, manifest: str) -> None:
         raise
 
 
+def generate(
+    output: Path, template: Path = TEMPLATE, voices_yaml: Path = VOICES_YAML
+) -> None:
+    """Validate the catalog and write the rendered manifest atomically."""
+    for input_file in (template, voices_yaml):
+        if not input_file.is_file() or not os.access(input_file, os.R_OK):
+            fail(f"required input is missing or unreadable: {input_file}")
+
+    voices = load_voices(voices_yaml)
+    manifest = render_manifest(voices, template)
+    validate_manifest(manifest)
+    write_atomically(output, manifest)
+
+
 def main() -> int:
     if len(sys.argv) > 2:
         print(f"Usage: {Path(sys.argv[0]).name} [output-file]", file=sys.stderr)
         return 2
     output = Path(sys.argv[1]) if len(sys.argv) == 2 else DEFAULT_OUTPUT
 
-    for input_file in (TEMPLATE, VOICES_YAML):
-        if not input_file.is_file() or not os.access(input_file, os.R_OK):
-            fail(f"required input is missing or unreadable: {input_file}")
-
-    catalog = load_voices(VOICES_YAML)
-    if catalog is None:
-        fail(f"invalid Piper voice catalog: {VOICES_YAML}: empty file")
-    voices = voice_entries(catalog, VOICES_YAML)
-
-    manifest = render_manifest(voices)
-    validate_manifest(manifest)
-    write_atomically(output, manifest)
+    try:
+        generate(output)
+    except GenerationError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
     return 0
 
 
