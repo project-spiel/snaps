@@ -22,11 +22,21 @@ class GenerateSnapcraftTests(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.fixture = Path(self.temp_dir.name)
         for filename in (
+            "fetch_voice.sh",
             "generate_snapcraft.sh",
             "snapcraft.yaml.in",
             "validate_yaml.py",
         ):
             shutil.copy2(PIPER_DIR / filename, self.fixture / filename)
+
+        # Stand-in for the component-base hooks the voice part installs
+        # into every voice directory (see fetch_voice.sh).
+        hooks_dir = self.fixture / "component-base" / "meta" / "hooks"
+        hooks_dir.mkdir(parents=True)
+        for hook_name in ("install", "post-refresh", "remove"):
+            hook = hooks_dir / hook_name
+            hook.write_text("#!/bin/sh\ntrue\n", encoding="utf-8")
+            hook.chmod(hook.stat().st_mode | stat.S_IEXEC)
 
         self.output = self.fixture / "snapcraft.yaml"
         self.output.write_text("existing manifest\n", encoding="utf-8")
@@ -124,7 +134,8 @@ class GenerateSnapcraftTests(unittest.TestCase):
         manifest = self.output.read_text(encoding="utf-8")
         self.assertIn("  voices-sr-rs-serbski-institut-medium:", manifest)
         self.assertIn(
-            "sr_RS-serbski_institut-medium/sr_RS-serbski_institut-medium.onnx:",
+            "sr_RS-serbski_institut-medium:"
+            " (component/voices-sr-rs-serbski-institut-medium)",
             manifest,
         )
         self.assertIn("summary: sr-RS serbski_institut voice for Piper", manifest)
@@ -139,8 +150,7 @@ class GenerateSnapcraftTests(unittest.TestCase):
         manifest = self.output.read_text(encoding="utf-8")
 
         self.assertIn(
-            "meta/hooks/remove: (component/voices-en-us-amy-medium)/meta/hooks/remove",
-            manifest,
+            "en_US-amy-medium: (component/voices-en-us-amy-medium)", manifest
         )
         component = manifest.split("components:\n", 1)[1]
         self.assertIn("      remove: {}", component)
@@ -152,9 +162,9 @@ class GenerateSnapcraftTests(unittest.TestCase):
         # e.g. the "hebrew" one (Nakdimon + Hebrew IPA), would be
         # synthesized with a G2P it was not trained on, so the generated
         # build script must abort instead of packaging the component.
-        # The whole generated override-build runs here, with curl and
-        # craftctl stubbed out, against local stand-ins for the files it
-        # downloads.
+        # The whole generated override-build runs here, with the project
+        # directory pointing at the fixture and curl stubbed out, against
+        # local stand-ins for the files it downloads.
         self.voices.write_text(
             "he-IL: {test_phrase: Shalom, voices: [saspeech-medium]}\n",
             encoding="utf-8",
@@ -162,32 +172,26 @@ class GenerateSnapcraftTests(unittest.TestCase):
         result = self.generate()
         self.assertEqual(0, result.returncode, result.stderr)
         with self.output.open(encoding="utf-8") as manifest_file:
-            part = yaml.safe_load(manifest_file)["parts"][
-                "voices-he-il-saspeech-medium"
-            ]
+            part = yaml.safe_load(manifest_file)["parts"]["voices"]
         build_script = part["override-build"]
 
         bin_dir = Path(self.temp_dir.name) / "bin"
         bin_dir.mkdir()
-        for name, body in (
-            ("craftctl", "#!/bin/sh\nexit 0\n"),
-            (
-                "curl",
-                "#!/bin/sh\n"
-                "target=''\n"
-                "while [ $# -gt 0 ]; do\n"
-                '  if [ "$1" = "-o" ]; then target="$2"; shift 2; else shift; fi\n'
-                "done\n"
-                'case "$target" in\n'
-                '  *.onnx.json) source="$STUB_CONFIG" ;;\n'
-                '  *) source="$STUB_MODEL" ;;\n'
-                "esac\n"
-                'cat "$source" > "$target"\n',
-            ),
-        ):
-            stub = bin_dir / name
-            stub.write_text(body, encoding="utf-8")
-            stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
+        curl_stub = bin_dir / "curl"
+        curl_stub.write_text(
+            "#!/bin/sh\n"
+            "target=''\n"
+            "while [ $# -gt 0 ]; do\n"
+            '  if [ "$1" = "-o" ]; then target="$2"; shift 2; else shift; fi\n'
+            "done\n"
+            'case "$target" in\n'
+            '  *.onnx.json) source="$STUB_CONFIG" ;;\n'
+            '  *) source="$STUB_MODEL" ;;\n'
+            "esac\n"
+            'cat "$source" > "$target"\n',
+            encoding="utf-8",
+        )
+        curl_stub.chmod(curl_stub.stat().st_mode | stat.S_IEXEC)
 
         model = Path(self.temp_dir.name) / "model.onnx"
         model.write_bytes(b"model bytes")
@@ -213,6 +217,8 @@ class GenerateSnapcraftTests(unittest.TestCase):
                     env={
                         **os.environ,
                         "CRAFT_PART_INSTALL": str(part_install),
+                        "CRAFT_PART_SRC": str(self.fixture / "component-base"),
+                        "CRAFT_PROJECT_DIR": str(self.fixture),
                         "PATH": f"{bin_dir}:{os.environ['PATH']}",
                         "STUB_CONFIG": str(config_path),
                         "STUB_MODEL": str(model),
@@ -228,6 +234,11 @@ class GenerateSnapcraftTests(unittest.TestCase):
                         json.dumps(config),
                         (installed / "he_IL-saspeech-medium.onnx.json").read_text(),
                     )
+                    for hook_name in ("install", "post-refresh", "remove"):
+                        self.assertTrue(
+                            (installed / "meta" / "hooks" / hook_name).is_file(),
+                            f"missing hook {hook_name}",
+                        )
                 else:
                     self.assertNotEqual(0, result.returncode)
                     self.assertIn(
@@ -238,8 +249,8 @@ class GenerateSnapcraftTests(unittest.TestCase):
 
     def test_x_low_quality_sanitizes_component_name(self) -> None:
         # x_low is a valid piper quality, so its underscore must be
-        # sanitized out of the component name as well; the .onnx file
-        # name keeps the piper spelling.
+        # sanitized out of the component name as well; the voice
+        # directory and .onnx file name keep the piper spelling.
         self.voices.write_text(
             "en-US: {test_phrase: Hello, voices: [some_voice-x_low]}\n",
             encoding="utf-8",
@@ -249,7 +260,8 @@ class GenerateSnapcraftTests(unittest.TestCase):
         manifest = self.output.read_text(encoding="utf-8")
         self.assertIn("  voices-en-us-some-voice-x-low:", manifest)
         self.assertIn(
-            "en_US-some_voice-x_low/en_US-some_voice-x_low.onnx:", manifest
+            "en_US-some_voice-x_low: (component/voices-en-us-some-voice-x-low)",
+            manifest,
         )
 
     def test_duplicate_component_leaves_existing_manifest_unchanged(self) -> None:
