@@ -2,11 +2,9 @@
 """Generates snapcraft.yaml by rendering snapcraft.yaml.j2 with the voice
 catalog in voices.yaml.
 
-The catalog is validated while loading (duplicate mapping keys are
-rejected with file:line diagnostics, merged here from the former
-validate_yaml.py) and each voice is checked to yield a valid snap
-component name; the rendered manifest is validated and atomically
-replaced, so a failure leaves any existing manifest unchanged.
+The catalog is validated while loading, and each voice is checked to yield
+a valid snap component name. The rendered manifest is validated and
+atomically replaced, so a failure leaves any existing manifest unchanged.
 """
 
 import json

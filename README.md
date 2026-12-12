@@ -11,10 +11,11 @@ There are snap configurations for:
 ## Using this repository
 
 Tasks fall into three groups:
-1. Building and publishing run as `make` targets that invoke Snapcraft commands.
-2. Testing the artifacts run in the project's `silent` or `audible` workshops (see [Testing](#testing)).
-3. CI tasks (manifest check and snap discovery) run in the project's `ci` workshop.
+1. Building and publishing, which run as `make` targets that invoke Snapcraft commands.
+2. Testing the artifacts, which run in the project's `silent` or `audible` workshops (see [Testing](#testing)).
+3. CI tasks (manifest check and snap discovery), which run in the project's `ci` workshop.
 
+### Quick start
 Build the eSpeak and Piper speech providers plus spiel-enabled Orca, then play audio to test:
 ```bash
 make SNAPS="speech-provider-espeak speech-provider-piper orca-spiel" build
@@ -22,8 +23,6 @@ workshop launch audible
 workshop connect audible/spiel-snaps:pulse-native audible/system:pulse-native
 workshop run --env PIPER_VOICES="en_GB-alan-medium fr_FR-siwis-medium" audible test
 ```
-
-Snap names are the directories containing a `snapcraft.yaml` file; make's build and clean targets, and every workshop action that takes snap names, act on all of them when none are given.
 
 ### Packaging a new voice
 Adding a new voice involves editing `speech-provider-piper/voices.yaml`. The
@@ -34,10 +33,11 @@ python3-yaml python3-jinja2` on Ubuntu), then run
 `speech-provider-piper/snapcraft.yaml`. Invalid input leaves the existing manifest
 unchanged. The build targets also regenerate it when the inputs change, and CI
 checks that the committed manifest is up to date with
-`workshop run ci check-manifest` (see Testing). To publish an updated
-speech-provider-piper and its voice components to the Snap Store, run
-`make upload-speech-provider-piper` (requires Snap Store credentials on the
-host: `snapcraft login`).
+`workshop run ci check-manifest` (see Testing).
+
+To publish an updated speech-provider-piper and its voice components to the Snap
+Store, run `make upload-speech-provider-piper` (requires Snap Store credentials on
+the host: `snapcraft login`).
 
 ## Testing
 
@@ -105,34 +105,125 @@ The snap structure closely follows the intended architecture of Spiel services.
 
 Each speech provider runs in its own strictly-confined snap, and exposes a D-Bus service for communication. Spiel client apps like orca can find speech providers and voices through D-Bus service discovery. Speech providers are automatically started via D-Bus service activation.
 
-Voices are downloaded from the [rhaspy/piper-voices repo](https://huggingface.co/rhasspy/piper-voices) on Hugging Face. Each voice is packaged as its own snap component bundled with speech-provider-piper, and can be selectively installed.
+Voices are downloaded from the [rhasspy/piper-voices repo](https://huggingface.co/rhasspy/piper-voices) on Hugging Face at component build time. Each voice is packaged as its own snap component bundled with speech-provider-piper, and can be selectively installed.
 
 
 ## Using the snaps
 
-### Installing a packaged voice
-Each voice is packaged as a snap component bundled with speech-provider-piper. To install one, install it alongside (or after) the main snap:
+The artifacts built into `output/snaps/` run on any machine with snapd — no
+store account is needed because they are installed with `snap install
+--dangerous`. A complete setup, with every step explained below:
+
+```bash
+sudo snap set system experimental.user-daemons=true
+sudo snap install --dangerous ./output/snaps/speech-provider-piper_0.1_amd64.snap
+sudo snap install --dangerous ./output/snaps/speech-provider-espeak_0.1_amd64.snap
+sudo snap install --dangerous ./output/snaps/speech-provider-piper+voices-en-us-amy-medium_0.1.comp
+sudo snap install --devmode --dangerous ./output/snaps/orca-spiel_*.snap
+sudo snap connect orca-spiel:speech-provider-piper speech-provider-piper:speech-provider
+sudo snap connect orca-spiel:speech-provider-espeak speech-provider-espeak:speech-provider
+orca-spiel.spiel -p ai.piper.Speech.Provider -v en_US-amy-medium "Hello from Piper."
+```
+
+### Installing a speech provider
+
+Each provider is a strictly confined snap that runs a small daemon in the
+user's session (snapd's user-daemons feature, enabled once with `snap set
+system experimental.user-daemons=true` — the providers' services do not exist
+without it). The daemon owns a well-known session D-Bus name and is started
+by D-Bus activation the first time a client calls it; there is nothing to
+launch or enable by hand:
+
+* `speech-provider-piper` provides `ai.piper.Speech.Provider` — neural TTS;
+  it starts with no voices and speaks with whichever voices are installed
+* `speech-provider-espeak` provides `org.espeak.Speech.Provider` — a formant
+  synthesizer that ships with its voice
+
 ```bash
 $ sudo snap install --dangerous ./output/snaps/speech-provider-piper_0.1_amd64.snap
-$ sudo snap install --dangerous ./output/snaps/speech-provider-piper+voices-es-mx-claude-high_0.1.comp
+$ sudo snap install --dangerous ./output/snaps/speech-provider-espeak_0.1_amd64.snap
 ```
 
-The main snap creates the shared voice directory on install, so the provider
-can start with no voices installed. Installing a component adds its voice;
-removing the last component removes its voice but leaves the provider usable:
+List the providers a Spiel client can see:
+
 ```bash
-$ sudo snap remove speech-provider-piper+voices-es-mx-claude-high
-```
-
-### Managing speech providers and voices
-
-View installed voices and speech providers:
-```bash
-$ orca-spiel.spiel -V
-NAME                      LANGUAGES  IDENTIFIER PROVIDER
-amy                       en-US      en-US.amy-medium ai.piper.Speech.Provider
-
 $ orca-spiel.spiel -P
 NAME                           IDENTIFIER
 Piper                          ai.piper.Speech.Provider
 ```
+
+`orca-spiel.spiel` is the Spiel CLI that ships in the orca-spiel snap; any
+Spiel client can use the providers the same way. Both providers and clients
+play audio through PulseAudio (or PipeWire's pulse server) via the
+`audio-playback` plug.
+
+### Installing and managing voices
+
+Each Piper voice is packaged as a snap component of speech-provider-piper,
+named `voices-<locale>-<model>-<quality>`. Installing a component installs
+its voice; the provider rescans its voice directory on every query, so
+voices appear and disappear without restarting anything.
+
+```bash
+$ snap components speech-provider-piper
+Component                                        Status     Type
+speech-provider-piper+voices-en-us-amy-medium    installed  standard
+speech-provider-piper+voices-es-ar-daniela-high  available  standard
+speech-provider-piper+voices-de-de-thorsten-low  available  standard
+```
+
+Install a component whose status is `available` — either alongside or after
+the main snap — and it is linked into the provider's voice directory
+(`/var/snap/speech-provider-piper/current/voices/`):
+
+```bash
+$ sudo snap install --dangerous ./output/snaps/speech-provider-piper+voices-es-ar-daniela-high_0.1.comp
+```
+
+Remove it to uninstall the voice again; removing the last component leaves
+the provider running with no voices:
+
+```bash
+$ sudo snap remove speech-provider-piper+voices-es-ar-daniela-high
+```
+
+### Connecting providers and apps
+
+Strictly confined snaps may only call each other's D-Bus names over an
+explicit interface connection, and sideloaded snaps are not auto-connected.
+Each provider exposes a `speech-provider` slot naming its D-Bus bus name,
+and client snaps declare a matching plug per provider — orca-spiel here.
+Connect them once after installing; until then the client cannot discover
+or call the provider at all:
+
+```bash
+$ sudo snap connect orca-spiel:speech-provider-piper speech-provider-piper:speech-provider
+$ sudo snap connect orca-spiel:speech-provider-espeak speech-provider-espeak:speech-provider
+$ snap interfaces | grep speech
+speech-provider-piper:speech-provider  orca-spiel:speech-provider-piper
+```
+
+Voice components need no connections: they are data, linked into the
+provider's directory by their install hooks, and are reachable through the
+provider's own connection.
+
+### Speaking text
+
+`orca-spiel.spiel` asks a provider to synthesize text, plays the audio
+through PulseAudio, and exits:
+
+```bash
+$ orca-spiel.spiel -V
+NAME                      LANGUAGES  IDENTIFIER               PROVIDER
+amy                       en-US      en_US-amy-medium         ai.piper.Speech.Provider
+
+$ orca-spiel.spiel -p ai.piper.Speech.Provider -v en_US-amy-medium "Hello world."
+$ orca-spiel.spiel -p org.espeak.Speech.Provider -v Alex "Hello from eSpeak."
+```
+
+Piper voice identifiers follow the model file names: `<locale>-<name>-<quality>`
+with underscores in the locale (e.g. `en_US-amy-medium`, `de_DE-eva_k-x_low`).
+Multi-speaker models list one identifier per speaker, suffixed `#<speaker>`
+starting at 0 (e.g. `sr_RS-serbski_institut-medium#0` and `#1`) — the plain
+identifier is not listed for them, so pass a suffixed one to select a
+speaker.
