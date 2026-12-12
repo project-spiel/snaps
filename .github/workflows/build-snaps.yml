@@ -34,13 +34,21 @@ jobs:
           echo "snap_projects=$snap_projects" >> "$GITHUB_OUTPUT"
 
   build:
-    name: Build ${{ matrix.snap.snap_dir }}
+    name: Build ${{ matrix.snap.snap_dir }} (${{ matrix.arch }})
     needs: discover-snaps
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runs-on }}
     strategy:
       fail-fast: false
       matrix:
         snap: ${{ fromJson(needs.discover-snaps.outputs.snap_projects) }}
+        arch:
+          - amd64
+          - arm64
+        include:
+          - arch: amd64
+            runs-on: ubuntu-26.04
+          - arch: arm64
+            runs-on: ubuntu-26.04-arm
 
     steps:
       - name: Checkout
@@ -56,7 +64,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.snap.snap_name }}-snap
+          name: ${{ matrix.snap.snap_name }}-snap-${{ matrix.arch }}
           # Include any components (e.g. piper voice packs) built alongside
           # the snap; the end-to-end test below installs them from output/snaps.
           path: |
@@ -65,9 +73,20 @@ jobs:
           if-no-files-found: error
 
   test:
-    name: Validate snap install, connections, and speech
+    name: Validate snap install, connections, and speech (${{ matrix.arch }})
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch:
+          - amd64
+          - arm64
+        include:
+          - arch: amd64
+            runs-on: ubuntu-26.04
+          - arch: arm64
+            runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -76,7 +95,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: output/snaps
-          pattern: "*-snap"
+          pattern: "*-snap-${{ matrix.arch }}"
           merge-multiple: true
 
       # Launch the project's silent workshop (.workshop/silent.yaml): an LXD
