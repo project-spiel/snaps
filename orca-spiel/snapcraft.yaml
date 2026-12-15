@@ -60,26 +60,10 @@ apps:
 
 parts:
   orca-launcher:
-    plugin: nil
-    override-build: |
-      install -d "$CRAFT_PART_INSTALL/usr/bin"
-      cat > "$CRAFT_PART_INSTALL/usr/bin/orca-launch" << 'EOF'
-      #!/bin/sh
-      # Orca stores its settings in GSettings. Point the dconf backend at the
-      # user's host database so saved settings, such as the keyboard layout
-      # and speech system, are shared with the desktop.
-      dconf_dir="$SNAP_USER_DATA/.config/dconf"
-      if [ ! -e "$dconf_dir/user" ] && [ -f "$SNAP_REAL_HOME/.config/dconf/user" ]; then
-        mkdir -p "$dconf_dir"
-        ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$dconf_dir/user"
-      fi
-      if [ -n "$XDG_RUNTIME_DIR" ] && [ -r "$XDG_RUNTIME_DIR/../dconf/user" ]; then
-        mkdir -p "$XDG_RUNTIME_DIR/dconf"
-        ln -sf "../../dconf/user" "$XDG_RUNTIME_DIR/dconf/user"
-      fi
-      exec "$SNAP/usr/bin/python3" "$SNAP/usr/bin/orca" "$@"
-      EOF
-      chmod 0755 "$CRAFT_PART_INSTALL/usr/bin/orca-launch"
+    plugin: dump
+    source: launcher
+    organize:
+      orca-launch: usr/bin/orca-launch
 
   orca:
     plugin: meson

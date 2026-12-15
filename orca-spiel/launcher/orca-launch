@@ -1,0 +1,16 @@
+#!/bin/sh
+# Orca stores its settings in GSettings. Point the dconf backend at the
+# user's host database so saved settings, such as the keyboard layout
+# and speech system, are shared with the desktop. The gsettings plug
+# grants access to these paths under strict confinement. This mirrors the
+# dconf setup in the GNOME platform snap's desktop-launch.
+dconf_dir="$SNAP_USER_DATA/.config/dconf"
+if [ ! -e "$dconf_dir/user" ] && [ -f "$SNAP_REAL_HOME/.config/dconf/user" ]; then
+  mkdir -p "$dconf_dir"
+  ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$dconf_dir/user"
+fi
+if [ -n "$XDG_RUNTIME_DIR" ] && [ -r "$XDG_RUNTIME_DIR/../dconf/user" ]; then
+  mkdir -p "$XDG_RUNTIME_DIR/dconf"
+  ln -sf "../../dconf/user" "$XDG_RUNTIME_DIR/dconf/user"
+fi
+exec "$SNAP/usr/bin/python3" "$SNAP/usr/bin/orca" "$@"
