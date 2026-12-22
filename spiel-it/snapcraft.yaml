@@ -7,13 +7,13 @@ description: |
   your system via the Spiel API.
 grade: devel
 confinement: devmode
-base: core24
+base: core26
 
 plugs:
   speech-provider:
     interface: dbus
     bus: session
-    name: org.espeak.Speech.Provider
+    name: ai.piper.Speech.Provider
 
 apps:
   spiel-it:
@@ -35,7 +35,7 @@ parts:
       cat > "$CRAFT_PRIME/bin/run-spiel-it" <<'EOF'
       #!/bin/sh
       export PYTHONPATH="$SNAP/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
-      exec "$SNAP/gnome-platform/usr/bin/python3.12" "$SNAP/usr/bin/spiel-it"
+      exec "$SNAP/gnome-platform/usr/bin/python3.14" "$SNAP/usr/bin/spiel-it"
       EOF
       chmod +x "$CRAFT_PRIME/bin/run-spiel-it"
     override-build: |
