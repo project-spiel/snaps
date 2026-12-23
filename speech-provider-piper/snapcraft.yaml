@@ -124,148 +124,52 @@ parts:
       - curl
       - ca-certificates
       - jq
+    build-environment:
+      # One "<voice-dir> <base-url>" pair per line, for the loop in
+      # override-build below
+      - VOICES: |
+          af_ZA-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/af/af_ZA/google/medium
+          ar_JO-kareem-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium
+          ar_JO-clartts-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/clartts/medium
+          bg_BG-dimitar-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/bg/bg_BG/dimitar/medium
+          cs_CZ-jirka-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/cs/cs_CZ/jirka/medium
+          da_DK-talesyntese-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/da/da_DK/talesyntese/medium
+          de_DE-thorsten-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium
+          el_GR-joy-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/el/el_GR/joy/medium
+          en_GB-alan-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium
+          en_GB-alba-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium
+          en_GB-cori-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/cori/medium
+          en_US-amy-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium
+          en_US-lessac-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium
+          en_US-ryan-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium
+          es_AR-daniela-high https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_AR/daniela/high
+          es_ES-davefx-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium
+          es_ES-sharvard-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/sharvard/medium
+          es_MX-claude-high https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high
+          fi_FI-harri-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/fi/fi_FI/harri/medium
+          fr_FR-siwis-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium
+          hu_HU-anna-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/hu/hu_HU/anna/medium
+          it_IT-paola-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/paola/medium
+          ko_KR-kss-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ko/ko_KR/kss/medium
+          lv_LV-aivars-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/lv/lv_LV/aivars/medium
+          nl_NL-pim-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_NL/pim/medium
+          no_NO-talesyntese-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/no/no_NO/talesyntese/medium
+          pl_PL-gosia-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/gosia/medium
+          pt_BR-faber-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium
+          ro_RO-mihai-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium
+          ru_RU-irina-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/irina/medium
+          sr_RS-serbski_institut-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium
+          sq_AL-edon-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sq/sq_AL/edon/medium
+          sl_SI-artur-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sl/sl_SI/artur/medium
+          sv_SE-nst-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sv/sv_SE/nst/medium
+          tr_TR-dfki-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium
     override-build: |
       set -eu
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/af_ZA-google-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/af/af_ZA/google/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/ar_JO-kareem-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/ar_JO-clartts-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/clartts/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/bg_BG-dimitar-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/bg/bg_BG/dimitar/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/cs_CZ-jirka-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/cs/cs_CZ/jirka/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/da_DK-talesyntese-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/da/da_DK/talesyntese/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/de_DE-thorsten-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/el_GR-joy-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/el/el_GR/joy/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/en_GB-alan-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/en_GB-alba-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/en_GB-cori-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/cori/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/en_US-amy-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/en_US-lessac-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/en_US-ryan-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/es_AR-daniela-high" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_AR/daniela/high"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/es_ES-davefx-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/es_ES-sharvard-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/sharvard/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/es_MX-claude-high" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/fi_FI-harri-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/fi/fi_FI/harri/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/fr_FR-siwis-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/hu_HU-anna-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/hu/hu_HU/anna/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/it_IT-paola-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/paola/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/ko_KR-kss-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ko/ko_KR/kss/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/lv_LV-aivars-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/lv/lv_LV/aivars/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/nl_NL-pim-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_NL/pim/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/no_NO-talesyntese-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/no/no_NO/talesyntese/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/pl_PL-gosia-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/gosia/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/pt_BR-faber-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/ro_RO-mihai-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/ru_RU-irina-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/irina/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/sr_RS-serbski_institut-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/sq_AL-edon-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/sq/sq_AL/edon/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/sl_SI-artur-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/sl/sl_SI/artur/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/sv_SE-nst-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/sv/sv_SE/nst/medium"
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/tr_TR-dfki-medium" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium"
+      printf '%s' "$VOICES" | while read -r voice_dir base_url; do
+        "$CRAFT_PROJECT_DIR/fetch_voice.sh" \
+          "$CRAFT_PART_INSTALL/$voice_dir" \
+          "$CRAFT_PART_SRC/meta/hooks" "$base_url"
+      done
     organize:
       af_ZA-google-medium: (component/voices-af-za-google-medium)
       ar_JO-kareem-medium: (component/voices-ar-jo-kareem-medium)
