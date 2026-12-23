@@ -6,7 +6,7 @@ description: |
   It allows you to test and explore speech synthesis voices available on
   your system via the Spiel API.
 grade: devel
-confinement: devmode
+confinement: strict
 base: core26
 
 plugs:
@@ -14,6 +14,10 @@ plugs:
     interface: dbus
     bus: session
     name: ai.piper.Speech.Provider
+  speech-provider-espeak:
+    interface: dbus
+    bus: session
+    name: org.espeak.Speech.Provider
 
 apps:
   spiel-it:
@@ -22,6 +26,11 @@ apps:
     plugs:
       - audio-playback
       - speech-provider
+      - speech-provider-espeak
+    environment:
+      # Strict confinement denies scanning the session bus for providers.
+      # Our libspiel patch probes the following names directly.
+      SPIEL_PROVIDERS: ai.piper.Speech.Provider:org.espeak.Speech.Provider
 
 parts:
   spiel-it:
@@ -39,6 +48,16 @@ parts:
       EOF
       chmod +x "$CRAFT_PRIME/bin/run-spiel-it"
     override-build: |
+      # libspiel is fetched by its meson wrap, which tracks main. Pin it and
+      # apply the patch that lets a strictly confined app declare its speech
+      # providers via SPIEL_PROVIDERS.
+      sed -i \
+        -e 's/^revision=.*/revision=7c88081b03ebb2903817cf101e4b9906052155c9/' \
+        -e '/^depth=/d' \
+        "$CRAFT_PART_SRC/subprojects/libspiel.wrap"
+      (cd "$CRAFT_PART_SRC" && meson subprojects download libspiel)
+      patch -d "$CRAFT_PART_SRC/subprojects/libspiel" -p1 \
+        < "$CRAFT_PROJECT_DIR/patches/0001-Declare-Spiel-providers-via-SPIEL_PROVIDERS-env-var.patch"
       # Patch the source code to use the correct path for the app data directory in the snap environment
       sed -i "/^import sys$/a import os" $CRAFT_PART_SRC/spiel-it.py.in
       sed -i \

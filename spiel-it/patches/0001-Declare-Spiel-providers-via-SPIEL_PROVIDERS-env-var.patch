@@ -1,0 +1,214 @@
+diff --git a/libspiel/spiel-collect-providers.c b/libspiel/spiel-collect-providers.c
+index 5b9fbfb..4307998 100644
+--- a/libspiel/spiel-collect-providers.c
++++ b/libspiel/spiel-collect-providers.c
+@@ -27,6 +27,7 @@ typedef struct
+   GHashTable *providers;
+   GList *providers_to_process;
+   char *provider_name;
++  char **env_provider_names;
+ } _CollectProvidersClosure;
+ 
+ static void
+@@ -45,6 +46,11 @@ _collect_providers_closure_destroy (gpointer data)
+       g_free (closure->provider_name);
+     }
+ 
++  if (closure->env_provider_names)
++    {
++      g_strfreev (closure->env_provider_names);
++    }
++
+   g_slice_free (_CollectProvidersClosure, closure);
+ }
+ 
+@@ -64,6 +70,8 @@ static void _on_provider_created (GObject *source,
+ static void _create_next_provider (_CollectProvidersClosure *closure,
+                                    GTask *task);
+ 
++static char **_providers_from_env (void);
++
+ static void _create_provider (_CollectProvidersClosure *closure, GTask *task);
+ 
+ static void
+@@ -116,6 +124,42 @@ _spiel_collect_providers (GDBusConnection *connection,
+ 
+   g_task_set_task_data (task, closure,
+                         (GDestroyNotify) _collect_providers_closure_destroy);
++
++  closure->env_provider_names = _providers_from_env ();
++  if (closure->env_provider_names != NULL)
++    {
++      char **name;
++
++      for (name = closure->env_provider_names; *name != NULL; name++)
++        {
++          SpielProvider *provider;
++
++          if (!g_str_has_suffix (*name, PROVIDER_SUFFIX) ||
++              (closure->provider_name != NULL &&
++               !g_str_equal (closure->provider_name, *name)))
++            {
++              continue;
++            }
++
++          provider = spiel_provider_new ();
++          spiel_provider_set_is_activatable (provider, TRUE);
++          g_hash_table_insert (closure->providers, g_strdup (*name), provider);
++          closure->providers_to_process =
++              g_list_append (closure->providers_to_process, *name);
++        }
++
++      if (closure->providers_to_process == NULL)
++        {
++          g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_FAILED,
++                                   "No voice provider found");
++          g_object_unref (task);
++          return;
++        }
++
++      _create_provider (closure, task);
++      return;
++    }
++
+   g_dbus_connection_call (connection, "org.freedesktop.DBus",
+                           "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                           "ListActivatableNames", NULL, NULL,
+@@ -214,6 +258,53 @@ _object_path_from_service_name (const char *service_name)
+   return obj_path;
+ }
+ 
++/*
++ * Strictly confined runtimes (eg, a strict snap) commonly deny the
++ * org.freedesktop.DBus.ListActivatableNames and ListNames calls made to
++ * scan the bus for providers, which would leave providers undiscoverable.
++ * As an escape hatch, SPIEL_PROVIDERS may list provider well-known bus
++ * names (separated by ':'); when it is set the bus is not scanned and only
++ * the listed names are probed. Names not ending in PROVIDER_SUFFIX are
++ * ignored.
++ */
++static char **
++_providers_from_env (void)
++{
++  const char *providers_env = g_getenv ("SPIEL_PROVIDERS");
++
++  if (providers_env == NULL || providers_env[0] == '\0')
++    {
++      return NULL;
++    }
++
++  return g_strsplit (providers_env, ":", -1);
++}
++
++static SpielProvider *
++_spiel_provider_new_sync (GDBusConnection *connection,
++                          const char *service_name,
++                          GCancellable *cancellable,
++                          gboolean is_activatable,
++                          GError **error)
++{
++  g_autofree char *obj_path = _object_path_from_service_name (service_name);
++  g_autoptr (SpielProviderProxy) provider_proxy =
++      spiel_provider_proxy_proxy_new_sync (connection, 0, service_name,
++                                           obj_path, cancellable, error);
++  SpielProvider *provider;
++
++  if (provider_proxy == NULL)
++    {
++      return NULL;
++    }
++
++  provider = spiel_provider_new ();
++  spiel_provider_set_proxy (provider, provider_proxy);
++  spiel_provider_set_is_activatable (provider, is_activatable);
++
++  return provider;
++}
++
+ static void
+ _create_provider (_CollectProvidersClosure *closure, GTask *task)
+ {
+@@ -340,6 +431,41 @@ spiel_collect_providers_sync (GDBusConnection *connection,
+       g_str_hash, g_str_equal, g_free, (GDestroyNotify) g_object_unref);
+   const char *list_name_methods[] = { "ListActivatableNames", "ListNames",
+                                       NULL };
++  g_auto (GStrv) env_provider_names = _providers_from_env ();
++
++  if (env_provider_names != NULL)
++    {
++      char **name;
++
++      for (name = env_provider_names; *name != NULL; name++)
++        {
++          SpielProvider *provider;
++
++          if (!g_str_has_suffix (*name, PROVIDER_SUFFIX) ||
++              g_hash_table_contains (providers, *name))
++            {
++              continue;
++            }
++
++          provider = _spiel_provider_new_sync (connection, *name, cancellable,
++                                               TRUE, error);
++          if (provider == NULL)
++            {
++              if (error && *error)
++                {
++                  g_warning ("Error creating proxy for '%s': %s\n", *name,
++                             (*error)->message);
++                  g_clear_error (error);
++                }
++              continue;
++            }
++
++          g_hash_table_insert (providers, g_strdup (*name), provider);
++        }
++
++      return g_steal_pointer (&providers);
++    }
++
+   for (const char **method = list_name_methods; *method; method++)
+     {
+       g_autoptr (GVariant) real_ret = NULL;
+@@ -362,31 +488,28 @@ spiel_collect_providers_sync (GDBusConnection *connection,
+       while (g_variant_iter_loop (&iter, "s", &service_name) &&
+              !g_cancellable_is_cancelled (cancellable))
+         {
+-          g_autofree char *obj_path = NULL;
+           SpielProvider *provider = NULL;
+-          g_autoptr (SpielProviderProxy) provider_proxy = NULL;
+-          g_autoptr (GError) err = NULL;
+ 
+           if (!g_str_has_suffix (service_name, PROVIDER_SUFFIX) ||
+               g_hash_table_contains (providers, service_name))
+             {
+               continue;
+             }
+-          obj_path = _object_path_from_service_name (service_name);
+-          provider_proxy = spiel_provider_proxy_proxy_new_sync (
+-              connection, 0, service_name, obj_path, cancellable, &err);
+ 
+-          if (err)
++          provider = _spiel_provider_new_sync (
++              connection, service_name, cancellable,
++              g_str_equal (*method, "ListActivatableNames"), error);
++          if (provider == NULL)
+             {
+-              g_warning ("Error creating proxy for '%s': %s\n", service_name,
+-                         err->message);
++              if (error && *error)
++                {
++                  g_warning ("Error creating proxy for '%s': %s\n",
++                             service_name, (*error)->message);
++                  g_clear_error (error);
++                }
+               continue;
+             }
+ 
+-          provider = spiel_provider_new ();
+-          spiel_provider_set_proxy (provider, provider_proxy);
+-          spiel_provider_set_is_activatable (
+-              provider, g_str_equal (*method, "ListActivatableNames"));
+           g_hash_table_insert (providers, g_strdup (service_name), provider);
+         }
+     }

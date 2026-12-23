@@ -8,11 +8,10 @@
 #
 # Snap names are the directories containing a snapcraft.yaml file, as
 # discovered by tasks/discover_snaps.sh. The snaps must have been built into
-# the output directory first (make build). orca-spiel
-# and spiel-it install with --devmode; speech providers need snapd's
-# user-daemons feature flag, enabled here on first use. Voice components are
-# not installed here; the speak action installs the one it speaks with on
-# demand.
+# the output directory first (make build). orca-spiel installs with
+# --devmode. Speech providers need snapd's user-daemons feature flag,
+# enabled here on first use. Voice components are not installed here; the
+# speak action installs the one it speaks with on demand.
 
 set -euo pipefail
 
@@ -50,7 +49,7 @@ for snap in "${snaps[@]}"; do
 		user_daemons=true
 	fi
 
-	if [[ $snap == orca-spiel || $snap == spiel-it ]]; then
+	if [[ $snap == orca-spiel ]]; then
 		set -x
 		sudo snap install --devmode --dangerous "${files[@]}"
 	else
