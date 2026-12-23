@@ -37,8 +37,6 @@ VOICE_ID_PATTERN = re.compile(r"[a-z0-9_-]+-(x_low|low|medium|high)\Z")
 COMPONENT_NAME_PATTERN = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*\Z")
 MAX_COMPONENT_NAME_LENGTH = 40
 
-PIPER_VOICES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
-
 
 class GenerationError(Exception):
     """A generation input or the rendered manifest failed validation."""
@@ -177,8 +175,11 @@ def voice_entries(catalog: dict[str, Any], path: Path) -> list[dict[str, str]]:
                     "name": name,
                     "dir_name": f"{locale_underscore}-{name}-{quality}",
                     "comp_name": comp_name,
-                    "base_url": (
-                        f"{PIPER_VOICES_URL}/{language_lower}/"
+                    # fetch_voices.sh downloads from
+                    # https://huggingface.co/rhasspy/piper-voices, with
+                    # this repo-relative voice path.
+                    "voice_path": (
+                        f"{language_lower}/"
                         f"{locale_underscore}/{name}/{quality}"
                     ),
                 }

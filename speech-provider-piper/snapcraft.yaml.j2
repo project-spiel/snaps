@@ -11,6 +11,15 @@ grade: devel
 confinement: strict
 base: core26
 
+# Linting runs for the snap and each voice component, and the components
+# only ever contain the two downloaded voice files and the hook scripts.
+lint:
+  ignore:
+    - classic
+    - gpu
+    - library
+    - metadata
+
 slots:
   speech-provider:
     interface: dbus
@@ -121,15 +130,18 @@ parts:
     plugin: dump
     source: ./component-base
     build-packages:
-      - curl
-      - ca-certificates
       - jq
+      - python3-huggingface-hub
     build-environment:
-      # One "<voice-dir> <base-url>" pair per line, consumed by
+      # The xet download backend needs the hf_xet package, which Ubuntu
+      # does not package; opt out explicitly so hf download does not warn
+      # about falling back to regular HTTP downloads.
+      - HF_HUB_DISABLE_XET: "1"
+      # One "<voice-dir> <voice-path>" pair per line, consumed by
       # fetch_voices.sh via the override-build below
       - VOICES: |
 {% for voice in voices %}
-          {{ voice.dir_name }} {{ voice.base_url }}
+          {{ voice.dir_name }} {{ voice.voice_path }}
 {% endfor %}
     override-build: |
       set -eu

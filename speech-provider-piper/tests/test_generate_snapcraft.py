@@ -203,26 +203,22 @@ class GenerateSnapcraftTests(unittest.TestCase):
             for key, value in entry.items()
         }
 
-        # fetch_voices.sh and stand-in hooks for the voice directories the
-        # script assembles.
+        # hf stub and stand-in hooks for the voice directories the build
+        # script assembles. The stub emulates `hf download`: it writes the
+        # stand-in files under --local-dir with their repo paths.
         shutil.copy2(PIPER_DIR / "fetch_voices.sh", self.fixture / "fetch_voices.sh")
-        hooks_dir = self.fixture / "component-base" / "meta" / "hooks"
-        hooks_dir.mkdir(parents=True)
-        for hook_name in ("install", "post-refresh", "remove"):
-            hook = hooks_dir / hook_name
-            hook.write_text("#!/bin/sh\ntrue\n", encoding="utf-8")
-            hook.chmod(hook.stat().st_mode | stat.S_IEXEC)
-
         bin_dir = Path(self.temp_dir.name) / "bin"
         bin_dir.mkdir()
-        curl_stub = bin_dir / "curl"
-        curl_stub.write_text(
+        hf_stub = bin_dir / "hf"
+        hf_stub.write_text(
             "#!/bin/sh\n"
-            "targets=''\n"
-            "while [ $# -gt 0 ]; do\n"
-            '  if [ "$1" = "-o" ]; then targets="$targets $2"; shift 2; else shift; fi\n'
-            "done\n"
-            "for target in $targets; do\n"
+            "# args: download <repo> [options] --local-dir <dir> <paths...>\n"
+            'while [ $# -gt 2 ] && [ "$1" != "--local-dir" ]; do shift; done\n'
+            'dir="$2"\n'
+            "shift 2\n"
+            'for path in "$@"; do\n'
+            '  target="$dir/$path"\n'
+            '  mkdir -p "${target%/*}"\n'
             '  case "$target" in\n'
             '    *.onnx.json) source="$STUB_CONFIG" ;;\n'
             '    *) source="$STUB_MODEL" ;;\n'
@@ -231,7 +227,16 @@ class GenerateSnapcraftTests(unittest.TestCase):
             "done\n",
             encoding="utf-8",
         )
-        curl_stub.chmod(curl_stub.stat().st_mode | stat.S_IEXEC)
+        hf_stub.chmod(hf_stub.stat().st_mode | stat.S_IEXEC)
+
+        # Stand-in hooks for the voice directories the build script
+        # assembles.
+        hooks_dir = self.fixture / "component-base" / "meta" / "hooks"
+        hooks_dir.mkdir(parents=True)
+        for hook_name in ("install", "post-refresh", "remove"):
+            hook = hooks_dir / hook_name
+            hook.write_text("#!/bin/sh\ntrue\n", encoding="utf-8")
+            hook.chmod(hook.stat().st_mode | stat.S_IEXEC)
 
         model = Path(self.temp_dir.name) / "model.onnx"
         model.write_bytes(b"model bytes")
@@ -257,6 +262,7 @@ class GenerateSnapcraftTests(unittest.TestCase):
                     env={
                         **os.environ,
                         **build_environment,
+                        "CRAFT_PART_BUILD": str(self.fixture / "part-build"),
                         "CRAFT_PART_INSTALL": str(part_install),
                         "CRAFT_PART_SRC": str(self.fixture / "component-base"),
                         "CRAFT_PROJECT_DIR": str(self.fixture),
