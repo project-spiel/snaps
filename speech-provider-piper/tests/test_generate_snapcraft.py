@@ -203,9 +203,9 @@ class GenerateSnapcraftTests(unittest.TestCase):
             for key, value in entry.items()
         }
 
-        # fetch_voice.sh and stand-in hooks for the voice directory the
+        # fetch_voices.sh and stand-in hooks for the voice directories the
         # script assembles.
-        shutil.copy2(PIPER_DIR / "fetch_voice.sh", self.fixture / "fetch_voice.sh")
+        shutil.copy2(PIPER_DIR / "fetch_voices.sh", self.fixture / "fetch_voices.sh")
         hooks_dir = self.fixture / "component-base" / "meta" / "hooks"
         hooks_dir.mkdir(parents=True)
         for hook_name in ("install", "post-refresh", "remove"):
@@ -218,15 +218,17 @@ class GenerateSnapcraftTests(unittest.TestCase):
         curl_stub = bin_dir / "curl"
         curl_stub.write_text(
             "#!/bin/sh\n"
-            "target=''\n"
+            "targets=''\n"
             "while [ $# -gt 0 ]; do\n"
-            '  if [ "$1" = "-o" ]; then target="$2"; shift 2; else shift; fi\n'
+            '  if [ "$1" = "-o" ]; then targets="$targets $2"; shift 2; else shift; fi\n'
             "done\n"
-            'case "$target" in\n'
-            '  *.onnx.json) source="$STUB_CONFIG" ;;\n'
-            '  *) source="$STUB_MODEL" ;;\n'
-            "esac\n"
-            'cat "$source" > "$target"\n',
+            "for target in $targets; do\n"
+            '  case "$target" in\n'
+            '    *.onnx.json) source="$STUB_CONFIG" ;;\n'
+            '    *) source="$STUB_MODEL" ;;\n'
+            "  esac\n"
+            '  cat "$source" > "$target"\n'
+            "done\n",
             encoding="utf-8",
         )
         curl_stub.chmod(curl_stub.stat().st_mode | stat.S_IEXEC)
