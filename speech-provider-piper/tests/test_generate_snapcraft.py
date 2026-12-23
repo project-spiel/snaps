@@ -195,6 +195,13 @@ class GenerateSnapcraftTests(unittest.TestCase):
         )
         part = yaml.safe_load(manifest)["parts"]["voices"]
         build_script = part["override-build"]
+        # build-environment variables are part of the environment the
+        # override-build runs in.
+        build_environment = {
+            key: value
+            for entry in part["build-environment"]
+            for key, value in entry.items()
+        }
 
         # fetch_voice.sh and stand-in hooks for the voice directory the
         # script assembles.
@@ -247,6 +254,7 @@ class GenerateSnapcraftTests(unittest.TestCase):
                     text=True,
                     env={
                         **os.environ,
+                        **build_environment,
                         "CRAFT_PART_INSTALL": str(part_install),
                         "CRAFT_PART_SRC": str(self.fixture / "component-base"),
                         "CRAFT_PROJECT_DIR": str(self.fixture),

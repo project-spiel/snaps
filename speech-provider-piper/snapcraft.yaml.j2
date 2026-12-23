@@ -124,14 +124,20 @@ parts:
       - curl
       - ca-certificates
       - jq
+    build-environment:
+      # One "<voice-dir> <base-url>" pair per line, for the loop in
+      # override-build below
+      - VOICES: |
+{% for voice in voices %}
+          {{ voice.dir_name }} {{ voice.base_url }}
+{% endfor %}
     override-build: |
       set -eu
-{% for voice in voices %}
-      "${CRAFT_PROJECT_DIR:-$SNAPCRAFT_PROJECT_DIR}/fetch_voice.sh" \
-        "$CRAFT_PART_INSTALL/{{ voice.dir_name }}" \
-        "$CRAFT_PART_SRC/meta/hooks" \
-        "{{ voice.base_url }}"
-{% endfor %}
+      printf '%s' "$VOICES" | while read -r voice_dir base_url; do
+        "$CRAFT_PROJECT_DIR/fetch_voice.sh" \
+          "$CRAFT_PART_INSTALL/$voice_dir" \
+          "$CRAFT_PART_SRC/meta/hooks" "$base_url"
+      done
     organize:
 {% for voice in voices %}
       {{ voice.dir_name }}: (component/{{ voice.comp_name }})
