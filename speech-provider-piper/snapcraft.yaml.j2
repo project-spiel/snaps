@@ -52,27 +52,16 @@ parts:
       - python3-tap
       - gi-docgen
 
-  # espeak-ng data matching the piper voices: the retrained voices on
-  # huggingface were trained against the newer phoneme inventory shipped
-  # by piper1-gpl (e.g. pt-BR "ɐ" where the distro's espeak-ng-data
-  # package still produces "æ"), so phonemization must use the same data
-  # snapshot as the reference piper. Staged under share/piper because the
-  # distro espeak-ng-data (pulled in via libespeak-ng1) occupies the
-  # default location; the app's ESPEAK_DATA_PATH points at its parent.
+  # Newer Piper voices were trained against the phoneme inventory
+  # in piper1-gpl, so phonemization must use the same data.
   espeak-ng-data:
-    plugin: nil
-    build-packages:
-      - ca-certificates
-      - curl
-      - unzip
-    override-build: |
-      curl -L --fail --retry 3 -o "$CRAFT_PART_SRC/piper-tts.whl" \
-        "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.8.0/piper_tts-1.8.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl"
-      unzip -q "$CRAFT_PART_SRC/piper-tts.whl" 'piper/espeak-ng-data/*' \
-        -d "$CRAFT_PART_SRC/piper-tts"
-      mkdir -p "$CRAFT_PART_INSTALL/usr/share/piper"
-      mv "$CRAFT_PART_SRC/piper-tts/piper/espeak-ng-data" \
-        "$CRAFT_PART_INSTALL/usr/share/piper/espeak-ng-data"
+    plugin: dump
+    source: https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.8.0/piper_tts-1.8.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl
+    source-type: zip
+    organize:
+      piper/espeak-ng-data: usr/share/piper/espeak-ng-data
+    stage:
+      - usr/share/piper/espeak-ng-data
 
   speech-provider-piper:
     plugin: meson
