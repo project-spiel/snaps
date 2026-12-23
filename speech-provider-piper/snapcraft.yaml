@@ -132,7 +132,10 @@ parts:
           ar_JO-kareem-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium
           ar_JO-clartts-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/clartts/medium
           bg_BG-dimitar-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/bg/bg_BG/dimitar/medium
+          bn_BD-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/bn/bn_BD/google/medium
+          ca_ES-upc_ona-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ca/ca_ES/upc_ona/medium
           cs_CZ-jirka-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/cs/cs_CZ/jirka/medium
+          cy_GB-bu_tts-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/cy/cy_GB/bu_tts/medium
           da_DK-talesyntese-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/da/da_DK/talesyntese/medium
           de_DE-thorsten-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium
           el_GR-joy-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/el/el_GR/joy/medium
@@ -146,23 +149,48 @@ parts:
           es_ES-davefx-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium
           es_ES-sharvard-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/sharvard/medium
           es_MX-claude-high https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high
+          et_EE-news-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/et/et_EE/news/medium
+          eu_ES-antton-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/eu/eu_ES/antton/medium
+          fa_IR-gyro-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/fa/fa_IR/gyro/medium
+          gu_IN-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/gu/gu_IN/google/medium
           fi_FI-harri-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/fi/fi_FI/harri/medium
           fr_FR-siwis-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium
+          hi_IN-pratham-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/pratham/medium
           hu_HU-anna-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/hu/hu_HU/anna/medium
+          hy_AM-gor-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/hy/hy_AM/gor/medium
+          id_ID-news_tts-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium
+          is_IS-bui-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/is/is_IS/bui/medium
           it_IT-paola-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/paola/medium
+          ka_GE-natia-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ka/ka_GE/natia/medium
+          kk_KZ-issai-high https://huggingface.co/rhasspy/piper-voices/resolve/main/kk/kk_KZ/issai/high
+          kn_IN-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/kn/kn_IN/google/medium
           ko_KR-kss-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ko/ko_KR/kss/medium
+          ku_TR-berfin_renas-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ku/ku_TR/berfin_renas/medium
+          lb_LU-marylux-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/lb/lb_LU/marylux/medium
           lv_LV-aivars-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/lv/lv_LV/aivars/medium
+          ml_IN-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ml/ml_IN/google/medium
+          mr_IN-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/mr/mr_IN/google/medium
+          ne_NP-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ne/ne_NP/google/medium
           nl_NL-pim-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_NL/pim/medium
           no_NO-talesyntese-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/no/no_NO/talesyntese/medium
           pl_PL-gosia-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/gosia/medium
           pt_BR-faber-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium
           ro_RO-mihai-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium
           ru_RU-irina-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/irina/medium
+          si_LK-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/si/si_LK/google/medium
+          sk_SK-lili-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sk/sk_SK/lili/medium
           sr_RS-serbski_institut-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sr/sr_RS/serbski_institut/medium
           sq_AL-edon-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sq/sq_AL/edon/medium
           sl_SI-artur-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sl/sl_SI/artur/medium
           sv_SE-nst-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sv/sv_SE/nst/medium
+          sw_CD-lanfrica-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/sw/sw_CD/lanfrica/medium
+          ta_IN-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ta/ta_IN/google/medium
+          te_IN-google-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/te/te_IN/google/medium
           tr_TR-dfki-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium
+          uk_UA-lada-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/uk/uk_UA/lada/medium
+          ur_PK-aegis_female-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/aegis_female/medium
+          vi_VN-vais1000-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium
+          zh_CN-huayan-medium https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN/huayan/medium
     override-build: |
       set -eu
       printf '%s' "$VOICES" | while read -r voice_dir base_url; do
@@ -175,7 +203,10 @@ parts:
       ar_JO-kareem-medium: (component/voices-ar-jo-kareem-medium)
       ar_JO-clartts-medium: (component/voices-ar-jo-clartts-medium)
       bg_BG-dimitar-medium: (component/voices-bg-bg-dimitar-medium)
+      bn_BD-google-medium: (component/voices-bn-bd-google-medium)
+      ca_ES-upc_ona-medium: (component/voices-ca-es-upc-ona-medium)
       cs_CZ-jirka-medium: (component/voices-cs-cz-jirka-medium)
+      cy_GB-bu_tts-medium: (component/voices-cy-gb-bu-tts-medium)
       da_DK-talesyntese-medium: (component/voices-da-dk-talesyntese-medium)
       de_DE-thorsten-medium: (component/voices-de-de-thorsten-medium)
       el_GR-joy-medium: (component/voices-el-gr-joy-medium)
@@ -189,23 +220,48 @@ parts:
       es_ES-davefx-medium: (component/voices-es-es-davefx-medium)
       es_ES-sharvard-medium: (component/voices-es-es-sharvard-medium)
       es_MX-claude-high: (component/voices-es-mx-claude-high)
+      et_EE-news-medium: (component/voices-et-ee-news-medium)
+      eu_ES-antton-medium: (component/voices-eu-es-antton-medium)
+      fa_IR-gyro-medium: (component/voices-fa-ir-gyro-medium)
+      gu_IN-google-medium: (component/voices-gu-in-google-medium)
       fi_FI-harri-medium: (component/voices-fi-fi-harri-medium)
       fr_FR-siwis-medium: (component/voices-fr-fr-siwis-medium)
+      hi_IN-pratham-medium: (component/voices-hi-in-pratham-medium)
       hu_HU-anna-medium: (component/voices-hu-hu-anna-medium)
+      hy_AM-gor-medium: (component/voices-hy-am-gor-medium)
+      id_ID-news_tts-medium: (component/voices-id-id-news-tts-medium)
+      is_IS-bui-medium: (component/voices-is-is-bui-medium)
       it_IT-paola-medium: (component/voices-it-it-paola-medium)
+      ka_GE-natia-medium: (component/voices-ka-ge-natia-medium)
+      kk_KZ-issai-high: (component/voices-kk-kz-issai-high)
+      kn_IN-google-medium: (component/voices-kn-in-google-medium)
       ko_KR-kss-medium: (component/voices-ko-kr-kss-medium)
+      ku_TR-berfin_renas-medium: (component/voices-ku-tr-berfin-renas-medium)
+      lb_LU-marylux-medium: (component/voices-lb-lu-marylux-medium)
       lv_LV-aivars-medium: (component/voices-lv-lv-aivars-medium)
+      ml_IN-google-medium: (component/voices-ml-in-google-medium)
+      mr_IN-google-medium: (component/voices-mr-in-google-medium)
+      ne_NP-google-medium: (component/voices-ne-np-google-medium)
       nl_NL-pim-medium: (component/voices-nl-nl-pim-medium)
       no_NO-talesyntese-medium: (component/voices-no-no-talesyntese-medium)
       pl_PL-gosia-medium: (component/voices-pl-pl-gosia-medium)
       pt_BR-faber-medium: (component/voices-pt-br-faber-medium)
       ro_RO-mihai-medium: (component/voices-ro-ro-mihai-medium)
       ru_RU-irina-medium: (component/voices-ru-ru-irina-medium)
+      si_LK-google-medium: (component/voices-si-lk-google-medium)
+      sk_SK-lili-medium: (component/voices-sk-sk-lili-medium)
       sr_RS-serbski_institut-medium: (component/voices-sr-rs-serbski-institut-medium)
       sq_AL-edon-medium: (component/voices-sq-al-edon-medium)
       sl_SI-artur-medium: (component/voices-sl-si-artur-medium)
       sv_SE-nst-medium: (component/voices-sv-se-nst-medium)
+      sw_CD-lanfrica-medium: (component/voices-sw-cd-lanfrica-medium)
+      ta_IN-google-medium: (component/voices-ta-in-google-medium)
+      te_IN-google-medium: (component/voices-te-in-google-medium)
       tr_TR-dfki-medium: (component/voices-tr-tr-dfki-medium)
+      uk_UA-lada-medium: (component/voices-uk-ua-lada-medium)
+      ur_PK-aegis_female-medium: (component/voices-ur-pk-aegis-female-medium)
+      vi_VN-vais1000-medium: (component/voices-vi-vn-vais1000-medium)
+      zh_CN-huayan-medium: (component/voices-zh-cn-huayan-medium)
 
 components:
   voices-af-za-google-medium:
@@ -248,10 +304,40 @@ components:
       post-refresh: {}
       remove: {}
 
+  voices-bn-bd-google-medium:
+    type: standard
+    summary: bn-BD google voice for Piper
+    description: bn-BD google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-ca-es-upc-ona-medium:
+    type: standard
+    summary: ca-ES upc_ona voice for Piper
+    description: ca-ES upc_ona voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-cs-cz-jirka-medium:
     type: standard
     summary: cs-CZ jirka voice for Piper
     description: cs-CZ jirka voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-cy-gb-bu-tts-medium:
+    type: standard
+    summary: cy-GB bu_tts voice for Piper
+    description: cy-GB bu_tts voice for Piper
     version: '0.1'
     hooks:
       install: {}
@@ -388,6 +474,46 @@ components:
       post-refresh: {}
       remove: {}
 
+  voices-et-ee-news-medium:
+    type: standard
+    summary: et-EE news voice for Piper
+    description: et-EE news voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-eu-es-antton-medium:
+    type: standard
+    summary: eu-ES antton voice for Piper
+    description: eu-ES antton voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-fa-ir-gyro-medium:
+    type: standard
+    summary: fa-IR gyro voice for Piper
+    description: fa-IR gyro voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-gu-in-google-medium:
+    type: standard
+    summary: gu-IN google voice for Piper
+    description: gu-IN google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-fi-fi-harri-medium:
     type: standard
     summary: fi-FI harri voice for Piper
@@ -408,10 +534,50 @@ components:
       post-refresh: {}
       remove: {}
 
+  voices-hi-in-pratham-medium:
+    type: standard
+    summary: hi-IN pratham voice for Piper
+    description: hi-IN pratham voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-hu-hu-anna-medium:
     type: standard
     summary: hu-HU anna voice for Piper
     description: hu-HU anna voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-hy-am-gor-medium:
+    type: standard
+    summary: hy-AM gor voice for Piper
+    description: hy-AM gor voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-id-id-news-tts-medium:
+    type: standard
+    summary: id-ID news_tts voice for Piper
+    description: id-ID news_tts voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-is-is-bui-medium:
+    type: standard
+    summary: is-IS bui voice for Piper
+    description: is-IS bui voice for Piper
     version: '0.1'
     hooks:
       install: {}
@@ -428,6 +594,36 @@ components:
       post-refresh: {}
       remove: {}
 
+  voices-ka-ge-natia-medium:
+    type: standard
+    summary: ka-GE natia voice for Piper
+    description: ka-GE natia voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-kk-kz-issai-high:
+    type: standard
+    summary: kk-KZ issai voice for Piper
+    description: kk-KZ issai voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-kn-in-google-medium:
+    type: standard
+    summary: kn-IN google voice for Piper
+    description: kn-IN google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-ko-kr-kss-medium:
     type: standard
     summary: ko-KR kss voice for Piper
@@ -438,10 +634,60 @@ components:
       post-refresh: {}
       remove: {}
 
+  voices-ku-tr-berfin-renas-medium:
+    type: standard
+    summary: ku-TR berfin_renas voice for Piper
+    description: ku-TR berfin_renas voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-lb-lu-marylux-medium:
+    type: standard
+    summary: lb-LU marylux voice for Piper
+    description: lb-LU marylux voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-lv-lv-aivars-medium:
     type: standard
     summary: lv-LV aivars voice for Piper
     description: lv-LV aivars voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-ml-in-google-medium:
+    type: standard
+    summary: ml-IN google voice for Piper
+    description: ml-IN google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-mr-in-google-medium:
+    type: standard
+    summary: mr-IN google voice for Piper
+    description: mr-IN google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-ne-np-google-medium:
+    type: standard
+    summary: ne-NP google voice for Piper
+    description: ne-NP google voice for Piper
     version: '0.1'
     hooks:
       install: {}
@@ -508,6 +754,26 @@ components:
       post-refresh: {}
       remove: {}
 
+  voices-si-lk-google-medium:
+    type: standard
+    summary: si-LK google voice for Piper
+    description: si-LK google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-sk-sk-lili-medium:
+    type: standard
+    summary: sk-SK lili voice for Piper
+    description: sk-SK lili voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-sr-rs-serbski-institut-medium:
     type: standard
     summary: sr-RS serbski_institut voice for Piper
@@ -548,10 +814,80 @@ components:
       post-refresh: {}
       remove: {}
 
+  voices-sw-cd-lanfrica-medium:
+    type: standard
+    summary: sw-CD lanfrica voice for Piper
+    description: sw-CD lanfrica voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-ta-in-google-medium:
+    type: standard
+    summary: ta-IN google voice for Piper
+    description: ta-IN google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-te-in-google-medium:
+    type: standard
+    summary: te-IN google voice for Piper
+    description: te-IN google voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
   voices-tr-tr-dfki-medium:
     type: standard
     summary: tr-TR dfki voice for Piper
     description: tr-TR dfki voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-uk-ua-lada-medium:
+    type: standard
+    summary: uk-UA lada voice for Piper
+    description: uk-UA lada voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-ur-pk-aegis-female-medium:
+    type: standard
+    summary: ur-PK aegis_female voice for Piper
+    description: ur-PK aegis_female voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-vi-vn-vais1000-medium:
+    type: standard
+    summary: vi-VN vais1000 voice for Piper
+    description: vi-VN vais1000 voice for Piper
+    version: '0.1'
+    hooks:
+      install: {}
+      post-refresh: {}
+      remove: {}
+
+  voices-zh-cn-huayan-medium:
+    type: standard
+    summary: zh-CN huayan voice for Piper
+    description: zh-CN huayan voice for Piper
     version: '0.1'
     hooks:
       install: {}
