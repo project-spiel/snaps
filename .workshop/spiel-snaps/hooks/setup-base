@@ -1,11 +1,7 @@
 #!/bin/bash
 #
 # One-time setup of the base workshop image for building and testing the
-# spiel snaps, run as root when the workshop is launched (or when this
-# SDK's revision changes). Workshop snapshots the result and reuses it on
-# every subsequent launch, so this plays the role of the old
-# tasks/setup_base_container.sh with its manually-created LXD snapshot:
-# the expensive setup (apt/snap downloads) happens once, not per test run.
+# spiel snaps.
 #
 set -euo pipefail
 
@@ -44,23 +40,20 @@ export XDG_RUNTIME_DIR=/run/user/1000/snap.orca-spiel
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
 EOF
 
-# The audible workshop's pulse tunnel (see .workshop/audible.yaml) is an LXD
-# proxy device bound to the instance: it listens on a socket at
+# The audible workshop's pulse tunnel is an LXD proxy device bound to the
+# instance: it listens on a socket at
 # /run/user/1000/pulse/native inside the workshop and forwards to the host's
-# pulse server. The socket's parent directory can't simply be created at boot
-# with a system tmpfiles.d rule: the workshop user's session (needed here for
-# dbus and snap user daemons, so its manager runs from boot via lingering)
-# mounts a fresh tmpfs over /run/user/1000 right after, hiding both the
-# directory and any socket the tunnel bound there before the mount (which
-# made the tunnel silently unusable, or aborted the workshop start with
-# "listen unix ...: bind: no such file or directory"). Instead, create the
-# directory from the user manager, which only starts after logind has
-# mounted that tmpfs: the socket then binds inside it. LXD's proxy device
+# pulse server.
+systemctl --global mask pulseaudio.socket pulseaudio.service
+mkdir -p /etc/pulse/client.conf.d
+cat >/etc/pulse/client.conf.d/50-spiel-no-autospawn.conf <<'EOF'
+autospawn = no
+EOF
+
+# Create the socket's parent directory from the user manager, which only starts after logind has
+# mounted the tmpfs: the socket then binds inside it. LXD's proxy device
 # retries the listen for a few seconds after the workshop starts, so the
-# socket binds as soon as the user manager has created the directory. Like
-# the profile.d file above, this hardcodes the workshop user's fixed uid
-# 1000. (The rule runs as each user manager, so a stray empty /run/user/0
-# pulse directory is possible for root; harmless.)
+# socket binds as soon as the user manager has created the directory. 
 cat >/etc/systemd/user/spiel-pulse-tunnel.service <<'EOF'
 [Unit]
 Description=Create the pulse socket directory for the spiel pulse tunnel
@@ -68,9 +61,14 @@ DefaultDependencies=no
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/install -d -m 0700 -- "$XDG_RUNTIME_DIR/pulse"
+ExecStart=/usr/bin/install -d -m 0700 -- "${XDG_RUNTIME_DIR}/pulse"
 
 [Install]
 WantedBy=default.target
 EOF
 systemctl --global enable spiel-pulse-tunnel.service
+
+# Create the pulse socket directory for the current boot if it doesn't exist yet
+if [ -d /run/user/1000 ]; then
+	install -d -o workshop -g workshop -m 0700 -- /run/user/1000/pulse
+fi
