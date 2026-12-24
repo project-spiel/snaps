@@ -492,12 +492,17 @@ class PiperSpeechTests(unittest.TestCase):
                     KeyboardInterrupt(),
                 ],
             ),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=recorder),
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=recorder) as popen,
             patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
             self.assertRaises(KeyboardInterrupt),
         ):
             start_audio_recorder(Path("speech.wav"))
 
+        # The recorder reads the sink's monitor source, not the sink itself.
+        recorder_arguments = popen.call_args.args[0]
+        self.assertIn(
+            "--device=spiel-test.monitor", recorder_arguments
+        )
         stop_process.assert_called_once_with(recorder, signal.SIGINT)
 
     def test_main_converts_sigterm_to_cleanup_safe_exit(self) -> None:

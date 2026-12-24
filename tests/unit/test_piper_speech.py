@@ -202,7 +202,7 @@ class PiperSpeechTests(unittest.TestCase):
 
         install.assert_not_called()
 
-    def test_verify_voice_tests_every_speaker_of_multi_speaker_model(
+    def test_verify_voice_synthesizes_the_first_speaker_of_multi_speaker_model(
         self,
     ) -> None:
         identifiers = [
@@ -223,9 +223,6 @@ class PiperSpeechTests(unittest.TestCase):
                     synthesis_exchange(
                         ":1.6", phrase, "sr_RS-serbski_institut-medium#0", ""
                     ),
-                    synthesis_exchange(
-                        ":1.6", phrase, "sr_RS-serbski_institut-medium#1", ""
-                    ),
                 ],
             ) as run_monitored,
         ):
@@ -233,20 +230,16 @@ class PiperSpeechTests(unittest.TestCase):
                 "sr_RS-serbski_institut-medium", False, Path("output/snaps")
             )
 
+        # Only the model's first speaker is synthesized; the listing check
+        # above still required every declared speaker to be listed.
         self.assertEqual(
             [identifier for identifier, _ in results],
-            [
-                "sr_RS-serbski_institut-medium#0",
-                "sr_RS-serbski_institut-medium#1",
-            ],
+            ["sr_RS-serbski_institut-medium#0"],
         )
         self.assertIsNone(results[0][1])
         self.assertEqual(
             [call.args[0] for call in run_monitored.call_args_list],
-            [
-                "sr_RS-serbski_institut-medium#0",
-                "sr_RS-serbski_institut-medium#1",
-            ],
+            ["sr_RS-serbski_institut-medium#0"],
         )
 
     def test_verify_voice_rejects_unlisted_speaker_request(self) -> None:

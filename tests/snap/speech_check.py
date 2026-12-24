@@ -266,6 +266,38 @@ def run_pactl(arguments: list[str], failure_message: str) -> str:
     return run_checked(["pactl", *arguments], failure_message, env=pulse_environment())
 
 
+def check_speaker_listing(voice: str, identifiers: list[str]) -> list[str]:
+    """The speaker identifier to synthesize for this voice, checked.
+
+    A plain model ID must have every declared speaker listed by the
+    provider, but only the model's first speaker is synthesized: the
+    other speakers reuse the same model and phonemization, so speaking
+    each of them multiplies the run for no new coverage. A suffixed
+    request selects exactly that speaker.
+    """
+    variants = speaker_variants(voice, identifiers)
+    if "#" not in voice:
+        # A plain model ID must cover every speaker in the listing, not
+        # silently test a subset.
+        num_speakers = model_speaker_count(voice)
+        if num_speakers == 1:
+            expected = {voice}
+        else:
+            expected = {f"{voice}#{index}" for index in range(num_speakers)}
+        listed = {
+            identifier
+            for identifier in identifiers
+            if identifier.partition("#")[0] == voice
+        }
+        if listed != expected:
+            raise SpeechCheckError(
+                f"{voice}: expected {num_speakers} speaker identifier(s)"
+                f" {sorted(expected)}, provider lists {sorted(listed)}"
+            )
+        return variants[:1]
+    return variants
+
+
 def ensure_voice_component(voice: str, snap_output_dir: Path) -> None:
     component = component_name_for_voice(voice)
     installed_components = run_checked(
@@ -753,24 +785,7 @@ def verify_voice(
     ensure_voice_component(voice, snap_output_dir)
     phrase = phrase_for_voice(voice)
     identifiers = list_provider_voices()
-    variants = speaker_variants(voice, identifiers)
-    if "#" not in voice:
-        # A plain model ID must cover every speaker, not silently test a subset.
-        num_speakers = model_speaker_count(voice)
-        if num_speakers == 1:
-            expected = {voice}
-        else:
-            expected = {f"{voice}#{index}" for index in range(num_speakers)}
-        listed = {
-            identifier
-            for identifier in identifiers
-            if identifier.partition("#")[0] == voice
-        }
-        if listed != expected:
-            raise SpeechCheckError(
-                f"{voice}: expected {num_speakers} speaker identifier(s)"
-                f" {sorted(expected)}, provider lists {sorted(listed)}"
-            )
+    variants = check_speaker_listing(voice, identifiers)
     owner = get_service_owner(PIPER_PROVIDER)
     return [
         (

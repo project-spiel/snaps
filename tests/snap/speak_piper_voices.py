@@ -11,9 +11,9 @@
 # Voice identifiers are the catalog IDs as shown by `orca-spiel.spiel -V`
 # (<locale with _>-<name>, e.g. en_GB-alan-medium). Multi-speaker models list
 # one identifier per speaker with a "#<speaker>" suffix (e.g.
-# sr_RS-serbski_institut-medium#1): a plain catalog ID speaks every speaker
-# the model config declares (failing if the provider lists fewer), a
-# suffixed ID speaks just that one. With none given, the
+# sr_RS-serbski_institut-medium#1): a plain catalog ID synthesizes the
+# model's first speaker, while still requiring every declared speaker to be
+# listed; a suffixed ID speaks just that one. With none given, the
 # PIPER_VOICES environment variable's voices are spoken if it is set, and
 # otherwise every voice in speech-provider-piper/voices.yaml. The snaps must
 # already be installed and connected (the test action does that), and
