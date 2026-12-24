@@ -29,10 +29,7 @@ from pathlib import Path
 
 import yaml
 
-if __package__:
-    from .speech_check import run_voice_check
-else:
-    from speech_check import run_voice_check
+from tests.speech_check import run_voice_check
 
 VOICES_YAML = os.path.join("speech-provider-piper", "voices.yaml")
 

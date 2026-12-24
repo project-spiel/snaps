@@ -13,7 +13,7 @@ There are snap configurations for:
 Tasks fall into three groups:
 1. Building and publishing, which run as `make` targets that invoke Snapcraft commands.
 2. Testing the artifacts, which run in the project's `silent` or `audible` workshops (see [Testing](#testing)).
-3. CI tasks (manifest check and snap discovery), which run in the project's `ci` workshop.
+3. CI tasks (initial checks and snap discovery), which run in the project's `ci` workshop.
 
 ### Quick start
 Build the eSpeak and Piper speech providers plus spiel-enabled Orca, then play audio to test:
@@ -33,7 +33,7 @@ python3-yaml python3-jinja2` on Ubuntu), then run
 `speech-provider-piper/snapcraft.yaml`. Invalid input leaves the existing manifest
 unchanged. The build targets also regenerate it when the inputs change, and CI
 checks that the committed manifest is up to date with
-`workshop run ci check-manifest` (see Testing).
+`workshop run ci initial-check` (see Testing).
 
 To publish an updated speech-provider-piper and its voice components to the Snap
 Store, run `make upload-speech-provider-piper` (requires Snap Store credentials on
@@ -67,7 +67,7 @@ make SNAPS="speech-provider-piper speech-provider-espeak orca-spiel" build
 workshop run audible test
 ```
 
-Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks (for example, to install `dbus-bin`), and `workshop restore <name>` to reset a workshop to its freshly-set-up base state. Inside a workshop shell, orchestration scripts live in `tasks/`, speech checks live in `tests/`, and the `speech_check` module they share — together with its tests — lives in `tests/speech_check/`.
+Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks (for example, to install `dbus-bin`), and `workshop restore <name>` to reset a workshop to its freshly-set-up base state. Inside a workshop shell, orchestration scripts and speech checks live in `tasks/`, and the `speech_check` module they share — together with its tests — lives in `tests/speech_check/`.
 
 To test the graphical apps and actual playback, follow the
 [Ubuntu 26.04 desktop validation guide](docs/ubuntu-desktop-validation.md).

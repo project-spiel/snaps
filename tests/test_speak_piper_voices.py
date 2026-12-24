@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import yaml
 
-from tests.speak_piper_voices import main as speak_voices_main
+from tasks.speak_piper_voices import main as speak_voices_main
 
 
 class SpeakPiperVoicesTests(unittest.TestCase):
@@ -26,11 +26,11 @@ class SpeakPiperVoicesTests(unittest.TestCase):
                 },
             ),
             patch(
-                "tests.speak_piper_voices.run_voice_check", return_value=0
+                "tasks.speak_piper_voices.run_voice_check", return_value=0
             ) as run_voice_check,
         ):
             self.assertEqual(
-                speak_voices_main(["tests.speak_piper_voices.py", "en_GB-alan-medium"]),
+                speak_voices_main(["tasks.speak_piper_voices.py", "en_GB-alan-medium"]),
                 0,
             )
 
@@ -45,9 +45,9 @@ class SpeakPiperVoicesTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         actions = yaml.safe_load((root / ".workshop/audible.yaml").read_text())["actions"]
         with tempfile.TemporaryDirectory() as directory:
-            scripts = Path(directory) / "tests"
+            scripts = Path(directory) / "tasks"
             scripts.mkdir(parents=True)
-            (Path(directory) / "tests/__init__.py").touch()
+            (Path(directory) / "tasks/__init__.py").touch()
             for action, module, args in (
                 ("speak", "speak_piper_voices", ["en_GB-alan-medium"]),
                 ("speak-espeak", "speak_espeak", ["--voice", "Alex"]),
@@ -72,12 +72,12 @@ class SpeakPiperVoicesTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "0"}),
             patch(
-                "tests.speak_piper_voices.run_voice_check", return_value=0
+                "tasks.speak_piper_voices.run_voice_check", return_value=0
             ) as run_voice_check,
         ):
             self.assertEqual(
                 speak_voices_main(
-                    ["tests.speak_piper_voices.py", "sr_RS-serbski_institut-medium#1"]
+                    ["tasks.speak_piper_voices.py", "sr_RS-serbski_institut-medium#1"]
                 ),
                 0,
             )
@@ -90,11 +90,11 @@ class SpeakPiperVoicesTests(unittest.TestCase):
         stderr = io.StringIO()
         with (
             patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "0"}),
-            patch("tests.speak_piper_voices.run_voice_check") as run_voice_check,
+            patch("tasks.speak_piper_voices.run_voice_check") as run_voice_check,
             contextlib.redirect_stderr(stderr),
         ):
             self.assertEqual(
-                speak_voices_main(["tests.speak_piper_voices.py", "no-such-voice#0"]),
+                speak_voices_main(["tasks.speak_piper_voices.py", "no-such-voice#0"]),
                 1,
             )
 
