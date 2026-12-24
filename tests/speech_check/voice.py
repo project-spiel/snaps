@@ -8,7 +8,7 @@ from pathlib import Path
 from .providers import PIPER_PROVIDER, SpeechCheckError, run_checked
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 VOICE_CATALOG = ROOT / "speech-provider-piper" / "voices.yaml"
 # The voices directory speech-provider-piper is built with (meson
 # -Dvoices_dir, populated by the voice components' install hooks).

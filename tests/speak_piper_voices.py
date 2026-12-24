@@ -39,7 +39,7 @@ VOICES_YAML = os.path.join("speech-provider-piper", "voices.yaml")
 
 def main(argv):
     os.chdir(
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     )
     snap_output_dir = Path(os.environ.get("SNAP_OUTPUT_DIR", "output/snaps"))
     capture_audio = os.environ.get("SPEECH_CAPTURE_AUDIO") == "1"

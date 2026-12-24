@@ -67,7 +67,7 @@ make SNAPS="speech-provider-piper speech-provider-espeak orca-spiel" build
 workshop run audible test
 ```
 
-Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks (for example, to install `dbus-bin`), and `workshop restore <name>` to reset a workshop to its freshly-set-up base state. Inside a workshop shell, orchestration scripts live in `tasks/` and speech checks live in `tests/snap/`; tests of the speech harness live in `tests/unit/`.
+Run `workshop refresh <name>` after changing the workshop definitions or the SDK's hooks (for example, to install `dbus-bin`), and `workshop restore <name>` to reset a workshop to its freshly-set-up base state. Inside a workshop shell, orchestration scripts live in `tasks/`, speech checks live in `tests/`, and the `speech_check` module they share — together with its tests — lives in `tests/speech_check/`.
 
 To test the graphical apps and actual playback, follow the
 [Ubuntu 26.04 desktop validation guide](docs/ubuntu-desktop-validation.md).
