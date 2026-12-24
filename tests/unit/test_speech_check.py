@@ -14,24 +14,25 @@ import wave
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from tests.snap.speak_espeak import main as speak_espeak_main
 from tests.snap.speech_check import (
+    DBUS_MATCH,
     ESPEAK_PROVIDER,
+    PIPER_PROVIDER,
+    AudioStats,
+    Monitor,
+    Provider,
+    Recorder,
+    Recording,
+    Sink,
+    SpeechCheck,
     SpeechCheckError,
-    audio_stats,
-    component_name_for_voice,
+    SynthesisLog,
+    Voice,
     main,
     parse_service_owner,
-    parse_synthesis_calls,
-    phrase_for_voice,
     recorder_stream_is_ready,
-    run_monitored_speech,
-    start_audio_recorder,
-    start_dbus_monitor,
-    validate_audio,
-    validate_synthesis_calls,
-    verify_speech,
 )
-from tests.snap.speak_espeak import main as speak_espeak_main
 from tests.unit.speech_fixtures import (
     synthesis_exchange,
     synthesis_reply,
@@ -39,7 +40,7 @@ from tests.unit.speech_fixtures import (
 )
 
 
-class PiperSpeechTests(unittest.TestCase):
+class SynthesisLogTests(unittest.TestCase):
     def test_parse_synthesis_request(self) -> None:
         output = synthesis_exchange(
             ":1.6",
@@ -48,47 +49,106 @@ class PiperSpeechTests(unittest.TestCase):
             "",
         )
 
-        calls = parse_synthesis_calls(output)
+        log = SynthesisLog(output)
 
-        self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0].destination, ":1.6")
-        self.assertEqual(calls[0].voice, "en_GB-alan-medium")
+        self.assertEqual(len(log.calls), 1)
+        self.assertEqual(log.calls[0].destination, ":1.6")
+        self.assertEqual(log.calls[0].voice, "en_GB-alan-medium")
 
     def test_reject_synthesis_method_error(self) -> None:
         output = synthesis_request(":1.6", "Hello.", "Alex", "") + synthesis_reply(
             13, "org.freedesktop.Speech.Provider.Error"
         )
-        calls = parse_synthesis_calls(output)
+        log = SynthesisLog(output)
 
         with self.assertRaisesRegex(SpeechCheckError, "Synthesize failed"):
-            validate_synthesis_calls(calls, ":1.6", "Alex")
+            log.validate(":1.6", "Alex")
 
     def test_reject_unmatched_synthesis_reply(self) -> None:
         output = synthesis_request(":1.6", "Hello.", "Alex", "") + synthesis_reply(
             99
         )
-        calls = parse_synthesis_calls(output)
+        log = SynthesisLog(output)
 
         with self.assertRaisesRegex(SpeechCheckError, "no matching reply"):
-            validate_synthesis_calls(calls, ":1.6", "Alex")
+            log.validate(":1.6", "Alex")
 
     def test_reject_synthesis_request_without_successful_reply(self) -> None:
-        calls = parse_synthesis_calls(
+        log = SynthesisLog(
             synthesis_request(":1.6", "Hello.", "en_GB-alan-medium", "")
         )
 
         with self.assertRaisesRegex(SpeechCheckError, "no matching reply"):
-            validate_synthesis_calls(calls, ":1.6", "en_GB-alan-medium")
+            log.validate(":1.6", "en_GB-alan-medium")
 
     def test_reject_synthesis_reply_for_another_caller(self) -> None:
         output = synthesis_request(":1.6", "Hello.", "Alex", "") + synthesis_reply(
             13, destination=":1.22"
         )
-        calls = parse_synthesis_calls(output)
+        log = SynthesisLog(output)
 
         with self.assertRaisesRegex(SpeechCheckError, "no matching reply"):
-            validate_synthesis_calls(calls, ":1.6", "Alex")
+            log.validate(":1.6", "Alex")
 
+    def test_reject_synthesis_sent_to_another_provider(self) -> None:
+        log = SynthesisLog(
+            synthesis_exchange(":1.7", "Hello.", "en_GB-alan-medium", "")
+        )
+
+        with self.assertRaisesRegex(SpeechCheckError, "unexpected provider"):
+            log.validate(":1.6", "en_GB-alan-medium")
+
+    def test_reject_fallback_to_a_different_voice(self) -> None:
+        log = SynthesisLog(
+            synthesis_exchange(":1.6", "Hello.", "en_GB-alan-medium", "")
+        )
+
+        with self.assertRaisesRegex(SpeechCheckError, "requested no-such-voice"):
+            log.validate(":1.6", "no-such-voice")
+
+    def test_parse_multiple_synthesis_requests(self) -> None:
+        request = synthesis_exchange(":1.6", "Hello.", "en_GB-alan-medium", "")
+        second_request = synthesis_exchange(
+            ":1.6", "Hello.", "en_GB-alan-medium", "", serial=14
+        )
+
+        log = SynthesisLog(request + second_request)
+
+        self.assertEqual(len(log.calls), 2)
+        log.validate(":1.6", "en_GB-alan-medium")
+
+    def test_reject_mismatch_in_any_synthesis_request(self) -> None:
+        log = SynthesisLog(
+            synthesis_exchange(":1.6", "Hello.", "en_GB-alan-medium", "")
+            + synthesis_exchange(
+                ":1.6", "Hello.", "other-voice", "", serial=14
+            )
+        )
+
+        with self.assertRaisesRegex(SpeechCheckError, "provider received other-voice"):
+            log.validate(":1.6", "en_GB-alan-medium")
+
+    def test_reject_no_synthesis_requests(self) -> None:
+        with self.assertRaisesRegex(SpeechCheckError, "observed 0"):
+            SynthesisLog("")
+
+    def test_reject_synthesis_request_without_voice_argument(self) -> None:
+        output = synthesis_request(":1.6", "Hello.")
+
+        with self.assertRaisesRegex(SpeechCheckError, "did not include a voice ID"):
+            SynthesisLog(output)
+
+    def test_phrase_with_escaped_quote_keeps_voice_argument_position(self) -> None:
+        log = SynthesisLog(
+            synthesis_exchange(
+                ":1.6", 'Say \\"hello\\".', "en_GB-alan-medium", ""
+            )
+        )
+
+        self.assertEqual(log.calls[0].voice, "en_GB-alan-medium")
+
+
+class ProviderTests(unittest.TestCase):
     def test_parse_service_owner(self) -> None:
         output = (
             "method return time=1.24 sender=org.freedesktop.DBus "
@@ -98,69 +158,106 @@ class PiperSpeechTests(unittest.TestCase):
 
         self.assertEqual(parse_service_owner(output), ":1.6")
 
+    def test_ensure_running_resolves_the_owner_of_a_running_provider(self) -> None:
+        def dbus_send(
+            command: list[str], **_kwargs: object
+        ) -> subprocess.CompletedProcess[str]:
+            self.assertIn(f"string:{ESPEAK_PROVIDER}", command)
+            if "org.freedesktop.DBus.NameHasOwner" in command:
+                return subprocess.CompletedProcess(command, 0, "   boolean true\n", "")
+            return subprocess.CompletedProcess(command, 0, '   string ":1.6"\n', "")
+
+        with patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send):
+            provider = Provider(ESPEAK_PROVIDER)
+            self.assertEqual(provider.ensure_running(), ":1.6")
+
+    def test_ensure_running_activates_an_inactive_provider(self) -> None:
+        activations: list[list[str]] = []
+
+        def dbus_send(
+            command: list[str], **_kwargs: object
+        ) -> subprocess.CompletedProcess[str]:
+            self.assertIn(f"string:{ESPEAK_PROVIDER}", command)
+            if "org.freedesktop.DBus.NameHasOwner" in command:
+                return subprocess.CompletedProcess(command, 0, "   boolean false\n", "")
+            if "org.freedesktop.DBus.StartServiceByName" in command:
+                activations.append(command)
+                return subprocess.CompletedProcess(command, 0, "   uint32 1\n", "")
+            return subprocess.CompletedProcess(command, 0, '   string ":1.6"\n', "")
+
+        with patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send):
+            self.assertEqual(Provider(ESPEAK_PROVIDER).ensure_running(), ":1.6")
+
+        self.assertEqual(len(activations), 1)
+
+    def test_ensure_running_caches_the_resolved_owner(self) -> None:
+        def dbus_send(
+            command: list[str], **_kwargs: object
+        ) -> subprocess.CompletedProcess[str]:
+            if "org.freedesktop.DBus.NameHasOwner" in command:
+                return subprocess.CompletedProcess(command, 0, "   boolean true\n", "")
+            return subprocess.CompletedProcess(command, 0, '   string ":1.6"\n', "")
+
+        with (
+            patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send) as run,
+        ):
+            provider = Provider(ESPEAK_PROVIDER)
+            provider.ensure_running()
+            provider.ensure_running()
+
+        # One NameHasOwner plus one GetNameOwner; the cached owner skips the rest.
+        self.assertEqual(run.call_count, 2)
+
+    def test_ensure_running_reports_activation_failure(self) -> None:
+        def dbus_send(
+            command: list[str], **_kwargs: object
+        ) -> subprocess.CompletedProcess[str]:
+            if "org.freedesktop.DBus.NameHasOwner" in command:
+                return subprocess.CompletedProcess(command, 0, "   boolean false\n", "")
+            return subprocess.CompletedProcess(command, 1, "", "service unavailable")
+
+        with (
+            patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send),
+            self.assertRaisesRegex(
+                SpeechCheckError,
+                f"could not start provider {ESPEAK_PROVIDER}: service unavailable",
+            ),
+        ):
+            Provider(ESPEAK_PROVIDER).ensure_running()
+
+
+class VoiceTests(unittest.TestCase):
     def test_component_name_uses_snap_format(self) -> None:
         self.assertEqual(
-            component_name_for_voice("en_GB-alan-medium"),
+            Voice("en_GB-alan-medium").component_name,
             "voices-en-gb-alan-medium",
         )
 
-    def test_reject_synthesis_sent_to_another_provider(self) -> None:
-        calls = parse_synthesis_calls(
-            synthesis_exchange(":1.7", "Hello.", "en_GB-alan-medium", "")
-        )
+    def test_phrase_reads_the_catalog_test_phrase(self) -> None:
+        with patch(
+            "tests.snap.speech_check.run_checked", return_value="Hello.\n"
+        ) as run_checked:
+            self.assertEqual(Voice("en_GB-alan-medium").phrase, "Hello.")
 
-        with self.assertRaisesRegex(SpeechCheckError, "unexpected provider"):
-            validate_synthesis_calls(calls, ":1.6", "en_GB-alan-medium")
+        run_checked.assert_called_once()
+        self.assertTrue(run_checked.call_args.args[0][-1].endswith("voices.yaml"))
 
-    def test_reject_fallback_to_a_different_voice(self) -> None:
-        calls = parse_synthesis_calls(
-            synthesis_exchange(":1.6", "Hello.", "en_GB-alan-medium", "")
-        )
+    def test_reject_empty_or_null_test_phrase(self) -> None:
+        for phrase in ("", "null\n"):
+            with (
+                self.subTest(phrase=phrase),
+                patch(
+                    "tests.snap.speech_check.subprocess.run",
+                    return_value=subprocess.CompletedProcess(
+                        args=["yq"], returncode=0, stdout=phrase, stderr=""
+                    ),
+                ),
+                self.assertRaisesRegex(SpeechCheckError, "empty test phrase"),
+            ):
+                Voice("en_GB-alan-medium").phrase
 
-        with self.assertRaisesRegex(SpeechCheckError, "requested no-such-voice"):
-            validate_synthesis_calls(calls, ":1.6", "no-such-voice")
 
-    def test_parse_multiple_synthesis_requests(self) -> None:
-        request = synthesis_exchange(":1.6", "Hello.", "en_GB-alan-medium", "")
-        second_request = synthesis_exchange(
-            ":1.6", "Hello.", "en_GB-alan-medium", "", serial=14
-        )
-
-        calls = parse_synthesis_calls(request + second_request)
-
-        self.assertEqual(len(calls), 2)
-        validate_synthesis_calls(calls, ":1.6", "en_GB-alan-medium")
-
-    def test_reject_mismatch_in_any_synthesis_request(self) -> None:
-        calls = parse_synthesis_calls(
-            synthesis_exchange(":1.6", "Hello.", "en_GB-alan-medium", "")
-            + synthesis_exchange(
-                ":1.6", "Hello.", "other-voice", "", serial=14
-            )
-        )
-
-        with self.assertRaisesRegex(SpeechCheckError, "provider received other-voice"):
-            validate_synthesis_calls(calls, ":1.6", "en_GB-alan-medium")
-
-    def test_reject_no_synthesis_requests(self) -> None:
-        with self.assertRaisesRegex(SpeechCheckError, "observed 0"):
-            parse_synthesis_calls("")
-
-    def test_reject_synthesis_request_without_voice_argument(self) -> None:
-        output = synthesis_request(":1.6", "Hello.")
-
-        with self.assertRaisesRegex(SpeechCheckError, "did not include a voice ID"):
-            parse_synthesis_calls(output)
-
-    def test_phrase_with_escaped_quote_keeps_voice_argument_position(self) -> None:
-        calls = parse_synthesis_calls(
-            synthesis_exchange(
-                ":1.6", 'Say \\"hello\\".', "en_GB-alan-medium", ""
-            )
-        )
-
-        self.assertEqual(calls[0].voice, "en_GB-alan-medium")
-
+class RecorderTests(unittest.TestCase):
     def test_recorder_readiness_matches_source_and_own_process(self) -> None:
         source_output = (
             "Source Output #17\n"
@@ -176,149 +273,522 @@ class PiperSpeechTests(unittest.TestCase):
         )
         self.assertFalse(recorder_stream_is_ready(source_output, "43", recorder_name))
 
-    def test_monitored_speech_uses_the_requested_provider(self) -> None:
+    def test_start_records_from_the_sink_monitor(self) -> None:
+        sources = "12 spiel-test.monitor module-null-sink.c RUNNING\n"
+        process = Mock()
+        process.poll.return_value = None
+        with (
+            patch("tests.snap.speech_check.time.monotonic_ns", return_value=1250),
+            patch(
+                "tests.snap.speech_check.subprocess.Popen", return_value=process
+            ) as popen,
+        ):
+            recorder_name = f"speech-recorder-{os.getpid()}-1250"
+            source_outputs = (
+                "Source Output #17\n"
+                "    Source: 12\n"
+                "    Properties:\n"
+                f'        application.name = "{recorder_name}"\n'
+            )
+            with patch(
+                "tests.snap.speech_check.run_pactl",
+                side_effect=[sources, source_outputs],
+            ) as run_pactl:
+                recorder = Recorder(Sink(), Path("speech.wav"))
+                recorder.start()
+
+        self.assertEqual(
+            [call.args[0] for call in run_pactl.call_args_list],
+            [["list", "short", "sources"], ["list", "source-outputs"]],
+        )
+        arguments = popen.call_args.args[0]
+        self.assertEqual(arguments[0], "parecord")
+        self.assertIn(f"--client-name={recorder_name}", arguments)
+        self.assertIn("--file-format=wav", arguments)
+        # The recorder reads the sink's monitor source, not the sink itself.
+        self.assertIn("--device=spiel-test.monitor", arguments)
+        self.assertIn("--rate=44100", arguments)
+        self.assertIn("--channels=2", arguments)
+        self.assertEqual(recorder.process, popen.return_value)
+
+    def test_start_stops_when_startup_is_interrupted(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        with (
+            patch(
+                "tests.snap.speech_check.run_pactl",
+                side_effect=[
+                    "12 spiel-test.monitor module-null-sink.c RUNNING",
+                    KeyboardInterrupt(),
+                ],
+            ),
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=process) as popen,
+            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            Recorder(Sink(), Path("speech.wav")).start()
+
+        # The recorder reads the sink's monitor source, not the sink itself.
+        self.assertIn(
+            "--device=spiel-test.monitor", popen.call_args.args[0]
+        )
+        stop_process.assert_called_once_with(process, signal.SIGINT)
+
+    def test_start_rejects_a_recorder_that_exits_early(self) -> None:
+        process = Mock()
+        process.poll.return_value = 1
+        with (
+            patch(
+                "tests.snap.speech_check.run_pactl",
+                return_value="12 spiel-test.monitor module-null-sink.c RUNNING",
+            ),
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=process),
+            patch(
+                "tests.snap.speech_check.stop_process", return_value=("", "parecord died")
+            ) as stop_process,
+            self.assertRaisesRegex(
+                SpeechCheckError,
+                "could not record from the silent Workshop: parecord died",
+            ),
+        ):
+            Recorder(Sink(), Path("speech.wav")).start()
+
+        # The failure is stopped on the way out and again by the cleanup
+        # handler, mirroring the original stop-on-every-exit-path behavior.
+        stop_process.assert_called_with(process, signal.SIGINT)
+
+    def test_start_times_out_waiting_for_the_recorder_stream(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        with (
+            patch(
+                "tests.snap.speech_check.run_pactl",
+                return_value="12 spiel-test.monitor module-null-sink.c RUNNING",
+            ),
+            patch(
+                "tests.snap.speech_check.time.monotonic",
+                side_effect=[time.monotonic(), time.monotonic() + 999],
+            ),
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=process),
+            patch("tests.snap.speech_check.stop_process", return_value=("", "slow")) as stop_process,
+            self.assertRaisesRegex(
+                SpeechCheckError,
+                "timed out waiting for silent Workshop recorder stream: slow",
+            ),
+        ):
+            Recorder(Sink(), Path("speech.wav")).start()
+
+        stop_process.assert_called_once_with(process, signal.SIGINT)
+
+    def test_stop_accepts_a_clean_interruption(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        process.returncode = -signal.SIGINT
+        recorder = Recorder(Sink(), Path("speech.wav"))
+        recorder.process = process
+        with patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process:
+            recorder.stop()
+
+        stop_process.assert_called_once_with(process, signal.SIGINT)
+        self.assertIsNone(recorder.error)
+
+    def test_stop_reports_a_failed_recorder(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        process.returncode = 1
+        recorder = Recorder(Sink(), Path("speech.wav"))
+        recorder.process = process
+        with patch("tests.snap.speech_check.stop_process", return_value=("", "disk full")):
+            recorder.stop()
+
+        self.assertIsNotNone(recorder.error)
+        assert recorder.error is not None
+        self.assertIn("audio recorder failed during speech (exit 1)", recorder.error)
+        self.assertIn("disk full", recorder.error)
+
+    def test_stop_reports_a_recorder_that_exited_before_speech(self) -> None:
+        process = Mock()
+        process.poll.return_value = 1
+        process.returncode = 0
+        recorder = Recorder(Sink(), Path("speech.wav"))
+        recorder.process = process
+        with patch("tests.snap.speech_check.stop_process", return_value=("", "")):
+            recorder.stop()
+
+        self.assertIsNotNone(recorder.error)
+        assert recorder.error is not None
+        self.assertIn("audio recorder failed during speech (exit 0)", recorder.error)
+
+
+class MonitorTests(unittest.TestCase):
+    def test_start_matches_the_provider_owner_traffic(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        process.stdout = Mock()
+        process.stdout.fileno.return_value = 7
+        process.stderr = None
+        with (
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=process) as popen,
+            patch("tests.snap.speech_check.select.select", return_value=([7], [], [])),
+            patch("tests.snap.speech_check.os.read", return_value=b"member=NameLost\n"),
+        ):
+            monitor = Monitor(":1.6")
+            monitor.start()
+
+        arguments = popen.call_args.args[0]
+        self.assertEqual(arguments[0], "dbus-monitor")
+        self.assertIn("--session", arguments)
+        self.assertIn(DBUS_MATCH, arguments)
+        self.assertIn("type='method_return',sender=':1.6'", arguments)
+        self.assertIn("type='error',sender=':1.6'", arguments)
+        self.assertEqual(monitor.process, process)
+        self.assertEqual(monitor.output, "member=NameLost\n")
+
+    def test_start_stops_when_startup_is_interrupted(self) -> None:
+        process = Mock()
+        process.stdout = Mock()
+        process.poll.return_value = None
+        with (
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=process),
+            patch("tests.snap.speech_check.select.select", side_effect=KeyboardInterrupt),
+            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            Monitor(":1.6").start()
+
+        stop_process.assert_called_once_with(process, signal.SIGTERM)
+
+    def test_start_rejects_a_monitor_that_exits_early(self) -> None:
+        process = Mock()
+        process.poll.return_value = 5
+        process.communicate.return_value = ("monitor out", "monitor err")
+        with patch("tests.snap.speech_check.subprocess.Popen", return_value=process):
+            with self.assertRaisesRegex(
+                SpeechCheckError, "could not start D-Bus speech monitor: monitor outmonitor err"
+            ):
+                Monitor(":1.6").start()
+
+    def test_start_times_out_waiting_for_readiness(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        process.stdout = Mock()
+        with (
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=process),
+            patch("tests.snap.speech_check.select.select", return_value=([], [], [])),
+            patch(
+                "tests.snap.speech_check.stop_process", return_value=("", "last err")
+            ),
+            self.assertRaisesRegex(
+                SpeechCheckError, "timed out waiting for D-Bus speech monitor readiness"
+            ),
+        ):
+            Monitor(":1.6").start()
+
+    def test_stop_accepts_a_sigterm_terminated_monitor(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        process.returncode = -signal.SIGTERM
+        monitor = Monitor(":1.6")
+        monitor.process = process
+        monitor.stop()
+
+        process.send_signal.assert_called_once_with(signal.SIGTERM)
+        self.assertIsNone(monitor.error)
+
+    def test_stop_reports_a_failed_monitor(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        process.returncode = 1
+        monitor = Monitor(":1.6")
+        monitor.process = process
+        monitor._stderr_parts.append("monitor stderr")
+
+        monitor.stop()
+
+        self.assertIsNotNone(monitor.error)
+        assert monitor.error is not None
+        self.assertIn("D-Bus speech monitor failed (exit 1)", monitor.error)
+        self.assertIn("monitor stderr", monitor.error)
+
+    def test_stop_reports_a_monitor_that_exited_before_speech(self) -> None:
+        process = Mock()
+        process.poll.return_value = 5
+        process.returncode = 0
+        monitor = Monitor(":1.6")
+        monitor.process = process
+
+        monitor.stop()
+
+        process.send_signal.assert_not_called()
+        self.assertIsNotNone(monitor.error)
+        assert monitor.error is not None
+        self.assertIn("D-Bus speech monitor failed (exit 0)", monitor.error)
+
+    def test_stop_raises_on_drain_reader_errors(self) -> None:
+        process = Mock()
+        process.poll.return_value = None
+        process.returncode = -signal.SIGTERM
+        monitor = Monitor(":1.6")
+        monitor.process = process
+        monitor._reader_errors.append("could not read D-Bus monitor output: boom")
+
+        with self.assertRaisesRegex(
+            SpeechCheckError, "could not read D-Bus monitor output: boom"
+        ):
+            monitor.stop()
+
+    def test_drains_both_output_streams_while_the_speech_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "written"
+            script = (
+                "import pathlib, sys, time; "
+                "sys.stdout.write('x' * 262144); "
+                "sys.stdout.write('member=NameLost\\n'); "
+                "sys.stdout.flush(); "
+                "sys.stderr.write('y' * 262144); "
+                "sys.stderr.flush(); "
+                "pathlib.Path(sys.argv[1]).touch(); "
+                "time.sleep(60)"
+            )
+            writer = subprocess.Popen(
+                [sys.executable, "-c", script, str(marker)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            monitor = Monitor(":1.6")
+            try:
+                with patch(
+                    "tests.snap.speech_check.subprocess.Popen", return_value=writer
+                ):
+                    monitor.start()
+                # The readiness wait already drained everything the monitor
+                # wrote to stdout.
+                self.assertGreaterEqual(monitor.output.count("x"), 262144)
+                self.assertIn("member=NameLost", monitor.output)
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline and not marker.exists():
+                    time.sleep(0.02)
+            finally:
+                monitor.stop()
+
+            # The reader joined at EOF, so stderr was drained too and the
+            # writer reached its marker instead of blocking on a full pipe.
+            self.assertTrue(marker.exists())
+            self.assertEqual(
+                sum(len(part) for part in monitor._stderr_parts), 262144
+            )
+            self.assertIsNone(monitor.error)
+
+
+class RecordingTests(unittest.TestCase):
+    def test_silence_fails_audio_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "silence.wav"
+            with wave.open(str(path), "wb") as output:
+                output.setnchannels(1)
+                output.setsampwidth(2)
+                output.setframerate(44100)
+                output.writeframes(b"\0\0" * 44100)
+
+            with self.assertRaisesRegex(SpeechCheckError, "no audio"):
+                Recording(path).validate()
+
+    def test_speech_passes_audio_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "speech.wav"
+            samples = (1000, -1000) * 4410
+            with wave.open(str(path), "wb") as output:
+                output.setnchannels(1)
+                output.setsampwidth(2)
+                output.setframerate(44100)
+                frames = b"".join(
+                    sample.to_bytes(2, "little", signed=True) for sample in samples
+                )
+                output.writeframes(frames)
+
+            stats = Recording(path).validate()
+
+            self.assertGreater(stats.rms, 0)
+            self.assertEqual(stats.peak, 1000)
+
+
+class SpeechCheckTests(unittest.TestCase):
+    def make_started_monitor(self, output: str) -> Mock:
         monitor = Mock()
-        monitor.poll.return_value = None
-        monitor.returncode = -signal.SIGTERM
+        monitor.output = output
+        monitor.error = None
+        return monitor
+
+    def test_speech_uses_the_requested_provider_and_voice(self) -> None:
+        monitor = self.make_started_monitor(
+            synthesis_exchange(":1.6", "Hello, world!", "Alex", "")
+        )
         command = Mock()
         command.communicate.return_value = ("", "")
         command.returncode = 0
         with (
-            patch("tests.snap.speech_check.start_dbus_monitor", return_value=(monitor, "")),
-            patch("tests.snap.speech_check._start_dbus_monitor_output_reader"),
-            patch("tests.snap.speech_check._stop_dbus_monitor", return_value=True),
+            patch("tests.snap.speech_check.Provider") as provider_cls,
+            patch("tests.snap.speech_check.Monitor", return_value=monitor) as monitor_cls,
             patch("tests.snap.speech_check.subprocess.Popen", return_value=command) as popen,
-            patch("tests.snap.speech_check.stop_process", return_value=("", "")),
         ):
-            run_monitored_speech(
-                "Alex",
-                "Hello, world!",
-                False,
-                Path("speech.wav"),
-                provider_owner=":1.6",
-                provider=ESPEAK_PROVIDER,
-            )
+            provider = provider_cls.return_value
+            provider.bus_name = ESPEAK_PROVIDER
+            provider.ensure_running.return_value = ":1.6"
+            stats = SpeechCheck(provider, "Alex", "Hello, world!", False).run()
 
+        self.assertIsNone(stats)
+        provider.ensure_running.assert_called_once_with()
+        monitor_cls.assert_called_once_with(":1.6")
+        monitor.start.assert_called_once_with()
+        monitor.stop.assert_called_once_with()
         command_args = popen.call_args.args[0]
         self.assertEqual(command_args[command_args.index("-p") + 1], ESPEAK_PROVIDER)
         self.assertEqual(command_args[command_args.index("-v") + 1], "Alex")
         self.assertIsNone(popen.call_args.kwargs["env"])
 
-    def test_monitored_speech_drains_monitor_output_during_synthesis(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            marker = Path(directory) / "written"
-            monitor = subprocess.Popen(
-                [
-                    sys.executable,
-                    "-c",
-                    (
-                        "import pathlib, sys, time; "
-                        "sys.stdout.write('x' * 262144); "
-                        "sys.stdout.flush(); "
-                        "sys.stderr.write('y' * 262144); "
-                        "sys.stderr.flush(); "
-                        "pathlib.Path(sys.argv[1]).touch(); "
-                        "time.sleep(60)"
-                    ),
-                    str(marker),
-                ],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-            )
-            command = Mock()
-            command.poll.return_value = None
-            command.returncode = 0
-            communicate_calls = 0
-
-            def wait_for_monitor_output(
-                *, timeout: float | None = None
-            ) -> tuple[str, str]:
-                nonlocal communicate_calls
-                communicate_calls += 1
-                if communicate_calls > 1:
-                    return "", ""
-
-                deadline = time.monotonic() + 1
-                while time.monotonic() < deadline:
-                    if marker.exists():
-                        return "", ""
-                    time.sleep(0.01)
-                raise subprocess.TimeoutExpired(["orca-spiel.spiel"], timeout)
-
-            command.communicate.side_effect = wait_for_monitor_output
-            try:
-                with (
-                    patch(
-                        "tests.snap.speech_check.start_dbus_monitor",
-                        return_value=(monitor, "ready"),
-                    ),
-                    patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
-                ):
-                    output = run_monitored_speech(
-                        "Alex",
-                        "Hello, world!",
-                        False,
-                        Path("speech.wav"),
-                        provider_owner=":1.6",
-                        provider=ESPEAK_PROVIDER,
-                    )
-
-                self.assertTrue(marker.exists())
-                self.assertIn("ready", output)
-                self.assertGreaterEqual(output.count("x"), 262144)
-            finally:
-                if monitor.poll() is None:
-                    monitor.kill()
-                monitor.communicate()
-
-    def test_captured_speech_plays_to_the_recorded_sink(self) -> None:
-        monitor = Mock()
-        monitor.poll.return_value = None
-        monitor.returncode = -signal.SIGTERM
-        recorder = Mock()
-        recorder.poll.return_value = None
-        recorder.returncode = -signal.SIGINT
+    def test_speech_skips_owner_resolution_when_owner_is_known(self) -> None:
+        monitor = self.make_started_monitor(
+            synthesis_exchange(":1.6", "Hello, world!", "Alex", "")
+        )
         command = Mock()
         command.communicate.return_value = ("", "")
         command.returncode = 0
         with (
-            patch("tests.snap.speech_check.start_dbus_monitor", return_value=(monitor, "")),
-            patch("tests.snap.speech_check._start_dbus_monitor_output_reader"),
-            patch("tests.snap.speech_check._stop_dbus_monitor", return_value=True),
-            patch("tests.snap.speech_check.start_audio_recorder", return_value=recorder),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=command) as popen,
-            patch("tests.snap.speech_check.stop_process", return_value=("", "")),
-            patch("tests.snap.speech_check.time.sleep"),
+            patch("tests.snap.speech_check.Provider") as provider_cls,
+            patch("tests.snap.speech_check.Monitor", return_value=monitor),
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
         ):
-            run_monitored_speech(
-                "Alex",
-                "Hello, world!",
-                True,
-                Path("speech.wav"),
-                provider_owner=":1.6",
-                provider=ESPEAK_PROVIDER,
-            )
-
-        self.assertEqual(popen.call_args.kwargs["env"]["PULSE_SINK"], "spiel-test")
-
-    def test_verify_speech_checks_the_selected_provider_and_voice(self) -> None:
-        output = synthesis_exchange(":1.6", "Hello, world!", "Alex", "")
-        with (
-            patch(
-                "tests.snap.speech_check.run_monitored_speech", return_value=output
-            ) as monitored_speech,
-            patch("tests.snap.speech_check.get_service_owner", return_value=":1.6") as owner,
-        ):
-            stats = verify_speech(ESPEAK_PROVIDER, "Alex", "Hello, world!", False)
+            provider = provider_cls.return_value
+            provider.bus_name = ESPEAK_PROVIDER
+            stats = SpeechCheck(
+                provider, "Alex", "Hello, world!", False, owner=":1.6"
+            ).run()
 
         self.assertIsNone(stats)
-        call_args = monitored_speech.call_args.args
-        self.assertEqual(call_args[:3], ("Alex", "Hello, world!", False))
-        self.assertEqual(call_args[4], ":1.6")
-        self.assertEqual(call_args[5], ESPEAK_PROVIDER)
-        owner.assert_called_once_with(ESPEAK_PROVIDER)
+        provider.ensure_running.assert_not_called()
 
+    def test_captured_speech_plays_to_the_recorded_sink(self) -> None:
+        monitor = self.make_started_monitor(
+            synthesis_exchange(":1.6", "Hello, world!", "Alex", "")
+        )
+        recorder = Mock()
+        recorder.error = None
+        expected_stats = AudioStats(44100, 120.0, 2000, 4410)
+        recording = Mock()
+        recording.validate.return_value = expected_stats
+        command = Mock()
+        command.communicate.return_value = ("", "")
+        command.returncode = 0
+        with (
+            patch("tests.snap.speech_check.Provider") as provider_cls,
+            patch("tests.snap.speech_check.Monitor", return_value=monitor),
+            patch("tests.snap.speech_check.Recorder", return_value=recorder) as recorder_cls,
+            patch("tests.snap.speech_check.Recording", return_value=recording),
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=command) as popen,
+            patch("tests.snap.speech_check.time.sleep"),
+        ):
+            provider = provider_cls.return_value
+            provider.bus_name = ESPEAK_PROVIDER
+            provider.ensure_running.return_value = ":1.6"
+            stats = SpeechCheck(provider, "Alex", "Hello, world!", True).run()
+
+        self.assertEqual(stats, expected_stats)
+        recorder_cls.assert_called_once()
+        recorder.start.assert_called_once_with()
+        recorder.stop.assert_called_once_with()
+        self.assertEqual(popen.call_args.kwargs["env"]["PULSE_SINK"], "spiel-test")
+
+    def test_speech_stops_children_when_interrupted(self) -> None:
+        command = Mock()
+        command.communicate.side_effect = SystemExit(143)
+        monitor = Mock()
+        recorder = Mock()
+        with (
+            patch("tests.snap.speech_check.Provider") as provider_cls,
+            patch("tests.snap.speech_check.Monitor", return_value=monitor),
+            patch("tests.snap.speech_check.Recorder", return_value=recorder),
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
+            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
+            self.assertRaises(SystemExit),
+        ):
+            provider = provider_cls.return_value
+            provider.bus_name = PIPER_PROVIDER
+            provider.ensure_running.return_value = ":1.6"
+            SpeechCheck(provider, "en_GB-alan-medium", "Hello.", True).run()
+
+        # The speech command is stopped directly; the recorder's SIGINT and
+        # the monitor's SIGTERM are owned by Recorder.stop and Monitor.stop.
+        self.assertEqual(
+            [call.args[0] for call in stop_process.call_args_list], [command]
+        )
+        self.assertEqual(
+            [call.args[1] for call in stop_process.call_args_list], [signal.SIGTERM]
+        )
+        recorder.stop.assert_called_once_with()
+        monitor.stop.assert_called_once_with()
+
+    def test_speech_times_out_and_reaps_the_command(self) -> None:
+        with contextlib.ExitStack() as cleanup:
+
+            def waiting_process(seconds: int) -> subprocess.Popen[str]:
+                process = cleanup.enter_context(
+                    subprocess.Popen(
+                        [sys.executable, "-c", f"import time; time.sleep({seconds})"],
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                    )
+                )
+                cleanup.callback(process.kill)
+                return process
+
+            command = waiting_process(10)
+            monitor = self.make_started_monitor(
+                synthesis_exchange(":1.6", "Hello.", "en_GB-alan-medium", "")
+            )
+            recorder = Mock()
+            recorder.error = None
+            with (
+                patch("tests.snap.speech_check.Provider") as provider_cls,
+                patch("tests.snap.speech_check.Monitor", return_value=monitor),
+                patch("tests.snap.speech_check.Recorder", return_value=recorder),
+                patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
+                patch("tests.snap.speech_check.SPEECH_TIMEOUT_SECONDS", 0.1),
+                self.assertRaisesRegex(SpeechCheckError, "Spiel timed out"),
+            ):
+                provider = provider_cls.return_value
+                provider.bus_name = PIPER_PROVIDER
+                provider.ensure_running.return_value = ":1.6"
+                SpeechCheck(
+                    provider, "en_GB-alan-medium", "Hello.", True
+                ).run()
+
+            self.assertIsNotNone(command.returncode)
+            self.assertNotEqual(command.returncode, 0)
+            monitor.stop.assert_called_once_with()
+            recorder.stop.assert_called_once_with()
+
+    def test_speech_reports_a_failed_spiel_run(self) -> None:
+        monitor = self.make_started_monitor("unused")
+        command = Mock()
+        command.communicate.return_value = ("", "boom")
+        command.returncode = 1
+        with (
+            patch("tests.snap.speech_check.Provider") as provider_cls,
+            patch("tests.snap.speech_check.Monitor", return_value=monitor),
+            patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
+            self.assertRaisesRegex(SpeechCheckError, "Spiel failed for Alex: boom"),
+        ):
+            provider = provider_cls.return_value
+            provider.bus_name = ESPEAK_PROVIDER
+            provider.ensure_running.return_value = ":1.6"
+            SpeechCheck(provider, "Alex", "Hello, world!", False).run()
+
+        monitor.stop.assert_called_once_with()
+
+
+class EspeakActionTests(unittest.TestCase):
     def test_espeak_action_works_with_running_and_inactive_providers(self) -> None:
         for initially_running in (True, False):
             with self.subTest(initially_running=initially_running):
@@ -346,11 +816,19 @@ class PiperSpeechTests(unittest.TestCase):
                         self.fail(f"unexpected D-Bus command: {command}")
                     return subprocess.CompletedProcess(command, 0, output, "")
 
-                output = synthesis_exchange(":1.6", "Hello, world!", "Alex", "")
+                monitor = Mock()
+                monitor.output = synthesis_exchange(
+                    ":1.6", "Hello, world!", "Alex", ""
+                )
+                monitor.error = None
+                command = Mock()
+                command.communicate.return_value = ("", "")
+                command.returncode = 0
                 with (
                     patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "0"}),
                     patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send),
-                    patch("tests.snap.speech_check.run_monitored_speech", return_value=output),
+                    patch("tests.snap.speech_check.Monitor", return_value=monitor),
+                    patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
                     contextlib.redirect_stdout(io.StringIO()) as stdout,
                 ):
                     self.assertEqual(speak_espeak_main([]), 0)
@@ -367,144 +845,40 @@ class PiperSpeechTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "0"}),
             patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send),
-            patch("tests.snap.speech_check.run_monitored_speech") as monitored_speech,
+            patch("tests.snap.speech_check.Monitor") as monitor_cls,
             contextlib.redirect_stderr(io.StringIO()) as stderr,
         ):
             self.assertEqual(speak_espeak_main([]), 1)
 
         self.assertIn("service unavailable", stderr.getvalue())
-        monitored_speech.assert_not_called()
+        # The activation failure happens before any monitor is started.
+        monitor_cls.assert_not_called()
 
     def test_espeak_action_uses_default_voice_and_optional_audio_capture(self) -> None:
         with (
             patch.dict(os.environ, {}, clear=True),
-            patch("tests.snap.speak_espeak.verify_speech", return_value=None) as verify_speech_mock,
+            patch("tests.snap.speak_espeak.SpeechCheck") as speech_check_cls,
             contextlib.redirect_stdout(io.StringIO()) as stdout,
         ):
-            self.assertEqual(
-                speak_espeak_main([]),
-                0,
-            )
+            speech_check_cls.return_value.run.return_value = None
+            self.assertEqual(speak_espeak_main([]), 0)
             with patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "1"}):
                 self.assertEqual(speak_espeak_main([]), 0)
 
         self.assertEqual(
-            [call.args for call in verify_speech_mock.call_args_list],
+            [call.args[1:] for call in speech_check_cls.call_args_list],
             [
-                (ESPEAK_PROVIDER, "Alex", "Hello, world!", False),
-                (ESPEAK_PROVIDER, "Alex", "Hello, world!", True),
+                ("Alex", "Hello, world!", False),
+                ("Alex", "Hello, world!", True),
             ],
         )
+        for call in speech_check_cls.call_args_list:
+            self.assertIsInstance(call.args[0], Provider)
+            self.assertEqual(call.args[0].bus_name, ESPEAK_PROVIDER)
         self.assertEqual(stdout.getvalue().count("Alex: verified eSpeak request"), 2)
 
-    def test_monitored_speech_stops_children_when_interrupted(self) -> None:
-        monitor = Mock()
-        recorder = Mock()
-        command = Mock()
-        command.communicate.side_effect = SystemExit(143)
-        with (
-            patch("tests.snap.speech_check.start_dbus_monitor", return_value=(monitor, "ready")),
-            patch("tests.snap.speech_check.start_audio_recorder", return_value=recorder),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
-            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
-            patch("tests.snap.speech_check._start_dbus_monitor_output_reader"),
-            patch("tests.snap.speech_check._stop_dbus_monitor", return_value=True) as stop_monitor,
-            self.assertRaises(SystemExit),
-        ):
-            run_monitored_speech(
-                "en_GB-alan-medium",
-                "Hello.",
-                True,
-                Path("speech.wav"),
-                provider_owner=":1.6",
-            )
 
-        self.assertEqual(
-            [call.args[0] for call in stop_process.call_args_list],
-            [command, recorder],
-        )
-        self.assertEqual(
-            [call.args[1] for call in stop_process.call_args_list],
-            [signal.SIGTERM, signal.SIGINT],
-        )
-        stop_monitor.assert_called_once()
-
-    def test_monitored_speech_times_out_and_reaps_children(self) -> None:
-        with contextlib.ExitStack() as cleanup:
-
-            def waiting_process(seconds: int) -> subprocess.Popen[str]:
-                process = cleanup.enter_context(
-                    subprocess.Popen(
-                        [sys.executable, "-c", f"import time; time.sleep({seconds})"],
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE,
-                        text=True,
-                    )
-                )
-                cleanup.callback(process.kill)
-                return process
-
-            monitor = waiting_process(60)
-            recorder = waiting_process(60)
-            command = waiting_process(2)
-            with (
-                patch("tests.snap.speech_check.start_dbus_monitor", return_value=(monitor, "")),
-                patch("tests.snap.speech_check.start_audio_recorder", return_value=recorder),
-                patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
-                patch("tests.snap.speech_check.SPEECH_TIMEOUT_SECONDS", 0.1),
-                self.assertRaisesRegex(SpeechCheckError, "Spiel timed out"),
-            ):
-                run_monitored_speech(
-                    "en_GB-alan-medium",
-                    "Hello.",
-                    True,
-                    Path("speech.wav"),
-                    provider_owner=":1.6",
-                )
-
-            for process in (command, recorder, monitor):
-                self.assertIsNotNone(process.returncode)
-            self.assertNotEqual(command.returncode, 0)
-
-    def test_dbus_monitor_stops_when_startup_is_interrupted(self) -> None:
-        monitor = Mock()
-        monitor.stdout = Mock()
-        monitor.poll.return_value = None
-        monitor.communicate.return_value = ("", "")
-        with (
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=monitor),
-            patch("tests.snap.speech_check.select.select", side_effect=KeyboardInterrupt),
-            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
-            self.assertRaises(KeyboardInterrupt),
-        ):
-            start_dbus_monitor(":1.6")
-
-        stop_process.assert_called_once_with(monitor, signal.SIGTERM)
-
-    def test_audio_recorder_stops_when_startup_is_interrupted(self) -> None:
-        recorder = Mock()
-        recorder.poll.return_value = None
-        with (
-            patch(
-                "tests.snap.speech_check.run_pactl",
-                side_effect=[
-                    "12 spiel-test.monitor module-null-sink.c RUNNING",
-                    KeyboardInterrupt(),
-                ],
-            ),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=recorder) as popen,
-            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
-            self.assertRaises(KeyboardInterrupt),
-        ):
-            start_audio_recorder(Path("speech.wav"))
-
-        # The recorder reads the sink's monitor source, not the sink itself.
-        recorder_arguments = popen.call_args.args[0]
-        self.assertIn(
-            "--device=spiel-test.monitor", recorder_arguments
-        )
-        stop_process.assert_called_once_with(recorder, signal.SIGINT)
-
+class MainTests(unittest.TestCase):
     def test_main_converts_sigterm_to_cleanup_safe_exit(self) -> None:
         old_handler = signal.getsignal(signal.SIGTERM)
 
@@ -534,20 +908,6 @@ class PiperSpeechTests(unittest.TestCase):
 
         self.assertTrue(verify_voice_mock.call_args.args[1])
 
-    def test_reject_empty_or_null_test_phrase(self) -> None:
-        for phrase in ("", "null\n"):
-            with (
-                self.subTest(phrase=phrase),
-                patch(
-                    "tests.snap.speech_check.subprocess.run",
-                    return_value=subprocess.CompletedProcess(
-                        args=["yq"], returncode=0, stdout=phrase, stderr=""
-                    ),
-                ),
-                self.assertRaisesRegex(SpeechCheckError, "empty test phrase"),
-            ):
-                phrase_for_voice("en_GB-alan-medium")
-
     def test_audio_file_errors_are_reported_without_traceback(self) -> None:
         for error in (OSError("missing audio"), wave.Error("invalid audio")):
             with (
@@ -559,33 +919,6 @@ class PiperSpeechTests(unittest.TestCase):
                 with contextlib.redirect_stderr(stderr):
                     self.assertEqual(main(), 1)
                 self.assertIn(str(error), stderr.getvalue())
-
-    def test_silence_fails_audio_validation(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "silence.wav"
-            with wave.open(str(path), "wb") as output:
-                output.setnchannels(1)
-                output.setsampwidth(2)
-                output.setframerate(44100)
-                output.writeframes(b"\0\0" * 44100)
-
-            with self.assertRaisesRegex(SpeechCheckError, "no audio"):
-                validate_audio(audio_stats(path))
-
-    def test_speech_passes_audio_validation(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "speech.wav"
-            samples = (1000, -1000) * 4410
-            with wave.open(str(path), "wb") as output:
-                output.setnchannels(1)
-                output.setsampwidth(2)
-                output.setframerate(44100)
-                frames = b"".join(
-                    sample.to_bytes(2, "little", signed=True) for sample in samples
-                )
-                output.writeframes(frames)
-
-            validate_audio(audio_stats(path))
 
 
 if __name__ == "__main__":
