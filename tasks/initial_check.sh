@@ -5,7 +5,7 @@
 #
 # Runs inside one of the project's Canonical Workshops (see .workshop/):
 #
-#   workshop run ci check-manifest
+#   workshop run ci initial-check
 #
 # Also works outside a workshop with python3 and the pyyaml module installed.
 

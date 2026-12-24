@@ -32,7 +32,7 @@ actions:
   # Same regression test as the silent workshop, but audible: speech plays
   # through the tunneled host pulse server. See the README's Testing section
   # for the one-time tunnel setup.
-  test: tasks/test_snap_interfaces.sh --host-audio
+  test: tasks/validate_snaps.sh --host-audio
 
   # Exercises Piper voice component install/remove behavior; see
   # tasks/test_piper_component_lifecycle.sh.
@@ -40,15 +40,15 @@ actions:
 
   # Speaks test phrases with piper voices through the tunneled host pulse
   # server, installing each voice's snap component on demand; see
-  # tests/speak_piper_voices.py. With no arguments
+  # tasks/speak_piper_voices.py. With no arguments
   # every voice in
   # speech-provider-piper/voices.yaml is spoken:
   #   workshop run audible speak
   #   workshop run audible speak en_GB-alan-medium fr_FR-siwis-medium
   # Ignore capture requests in the environment when using the host server.
-  speak: SPEECH_CAPTURE_AUDIO=0 python3 -m tests.speak_piper_voices "$@"
+  speak: SPEECH_CAPTURE_AUDIO=0 python3 -m tasks.speak_piper_voices "$@"
 
   # Speaks a test phrase with the eSpeak provider through the host, without
   # recording host audio:
   #   workshop run audible speak-espeak
-  speak-espeak: SPEECH_CAPTURE_AUDIO=0 python3 -m tests.speak_espeak "$@"
+  speak-espeak: SPEECH_CAPTURE_AUDIO=0 python3 -m tasks.speak_espeak "$@"

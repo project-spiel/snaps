@@ -8,7 +8,7 @@ import subprocess
 import unittest
 from unittest.mock import Mock, patch
 
-from tests.speak_espeak import main as speak_espeak_main
+from tasks.speak_espeak import main as speak_espeak_main
 from tests.speech_check import ESPEAK_PROVIDER, Provider
 from tests.speech_check.tests.speech_fixtures import synthesis_exchange
 
@@ -88,7 +88,7 @@ class EspeakActionTests(unittest.TestCase):
     def test_espeak_action_uses_default_voice_and_optional_audio_capture(self) -> None:
         with (
             patch.dict(os.environ, {}, clear=True),
-            patch("tests.speak_espeak.SpeechCheck") as speech_check_cls,
+            patch("tasks.speak_espeak.SpeechCheck") as speech_check_cls,
             contextlib.redirect_stdout(io.StringIO()) as stdout,
         ):
             speech_check_cls.return_value.run.return_value = None

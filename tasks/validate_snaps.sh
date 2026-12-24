@@ -1,6 +1,7 @@
 #!/bin/bash -x
 #
-# Basic regression test for the spiel snaps and their slots/plugs.
+# Validates the spiel snaps and their slots/plugs: installs them, connects
+# their interfaces, and speaks test phrases.
 # Runs inside one of the project's Canonical Workshops (see .workshop/),
 # which provide a clean, preconfigured environment: snapd, the base snaps,
 # build tools, and the workshop user's session are set up once by the SDK's
@@ -128,5 +129,5 @@ tasks/test_piper_component_lifecycle.sh
 
 sudo snap connect orca-spiel:speech-provider-piper speech-provider-piper:speech-provider
 sudo snap connect orca-spiel:speech-provider-espeak speech-provider-espeak:speech-provider
-python3 -m tests.speak_piper_voices
-python3 -m tests.speak_espeak
+python3 -m tasks.speak_piper_voices
+python3 -m tasks.speak_espeak

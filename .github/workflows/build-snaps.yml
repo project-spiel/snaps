@@ -22,8 +22,8 @@ jobs:
         with:
           workshop: ci
 
-      - name: Check Piper voice manifest
-        run: workshop run ci check-manifest
+      - name: Run initial checks
+        run: workshop run ci initial-check
 
       - name: Discover directories with snapcraft.yaml
         id: discover
@@ -107,6 +107,6 @@ jobs:
           workshop: silent
 
       # Installs the built snaps, connects their slots/plugs, and triggers
-      # speech against a local PulseAudio null sink; see tasks/test_snap_interfaces.sh.
+      # speech against a local PulseAudio null sink; see tasks/validate_snaps.sh.
       - name: Run end-to-end test
         run: workshop run silent test

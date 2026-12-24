@@ -34,7 +34,7 @@ done
 # sockets. Snaps run with a snap-specific XDG_RUNTIME_DIR one level below
 # the user's runtime dir -- the location PULSE_SERVER in the snapcraft.yaml
 # files expects the pulse socket relative to -- so make login shells use it
-# too (see tasks/test_snap_interfaces.sh for the pulse socket setup).
+# too (see tasks/validate_snaps.sh for the pulse socket setup).
 cat >/etc/profile.d/spiel-env.sh <<'EOF'
 export XDG_RUNTIME_DIR=/run/user/1000/snap.orca-spiel
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus

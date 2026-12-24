@@ -5,20 +5,12 @@ import argparse
 import os
 import sys
 
-if __package__:
-    from .speech_check import (
-        ESPEAK_PROVIDER,
-        Provider,
-        SpeechCheck,
-        run_provider_check,
-    )
-else:
-    from speech_check import (
-        ESPEAK_PROVIDER,
-        Provider,
-        SpeechCheck,
-        run_provider_check,
-    )
+from tests.speech_check import (
+    ESPEAK_PROVIDER,
+    Provider,
+    SpeechCheck,
+    run_provider_check,
+)
 
 TEST_PHRASE = "Hello, world!"
 DEFAULT_VOICE = "Alex"
