@@ -14,7 +14,7 @@ from .recording import AudioStats
 from .voice import Voice
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def handle_sigterm(signum: int, _frame: object) -> None:

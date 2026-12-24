@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 import yaml
 
-from tests.snap.speech_check import (
+from tests.speech_check import (
     PIPER_PROVIDER,
     Provider,
     SpeechCheck,
@@ -24,8 +24,8 @@ from tests.snap.speech_check import (
     Voice,
     verify_voice,
 )
-from tests.snap.speak_piper_voices import main as speak_voices_main
-from tests.unit.speech_fixtures import synthesis_exchange
+from tests.speak_piper_voices import main as speak_voices_main
+from tests.speech_check.tests.speech_fixtures import synthesis_exchange
 
 
 class PiperSpeechTests(unittest.TestCase):
@@ -57,7 +57,7 @@ class PiperSpeechTests(unittest.TestCase):
             " org.espeak.Speech.Provider\n"
         )
         with patch(
-            "tests.snap.speech_check.providers.run_checked", return_value=listing
+            "tests.speech_check.providers.run_checked", return_value=listing
         ) as run_checked:
             self.assertEqual(
                 Provider(PIPER_PROVIDER).listed_voices(),
@@ -124,14 +124,14 @@ class PiperSpeechTests(unittest.TestCase):
             (voice_dir / "sr_RS-serbski_institut-medium.onnx.json").write_text(
                 '{"num_speakers": 2}'
             )
-            with patch("tests.snap.speech_check.voice.VOICES_DIR", voices_dir):
+            with patch("tests.speech_check.voice.VOICES_DIR", voices_dir):
                 self.assertEqual(
                     Voice("sr_RS-serbski_institut-medium").model_speaker_count(), 2
                 )
 
     def test_model_speaker_count_rejects_unreadable_config(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            with patch("tests.snap.speech_check.voice.VOICES_DIR", Path(directory)):
+            with patch("tests.speech_check.voice.VOICES_DIR", Path(directory)):
                 with self.assertRaisesRegex(
                     SpeechCheckError, "could not read the model config"
                 ):
@@ -145,7 +145,7 @@ class PiperSpeechTests(unittest.TestCase):
             voice_dir = voices_dir / "some-voice"
             voice_dir.mkdir()
             (voice_dir / "some-voice.onnx.json").write_text("{}")
-            with patch("tests.snap.speech_check.voice.VOICES_DIR", voices_dir):
+            with patch("tests.speech_check.voice.VOICES_DIR", voices_dir):
                 with self.assertRaisesRegex(
                     SpeechCheckError, "declares no usable speaker count"
                 ):
@@ -163,7 +163,7 @@ class PiperSpeechTests(unittest.TestCase):
         )
         with (
             patch(
-                "tests.snap.speech_check.voice.run_checked",
+                "tests.speech_check.voice.run_checked",
                 return_value=components,
             ) as run_checked,
             self.assertRaisesRegex(
@@ -187,7 +187,7 @@ class PiperSpeechTests(unittest.TestCase):
             "  installed  standard\n"
         )
         with patch(
-            "tests.snap.speech_check.voice.run_checked", return_value=components
+            "tests.speech_check.voice.run_checked", return_value=components
         ):
             Voice("sr_RS-serbski_institut-medium").ensure_component(
                 Path("output/snaps")
@@ -203,16 +203,16 @@ class PiperSpeechTests(unittest.TestCase):
         ]
         phrase = "Dobar dan."
         with (
-            patch("tests.snap.speech_check.Voice.ensure_component"),
-            patch("tests.snap.speech_check.voice.run_checked", return_value=phrase),
+            patch("tests.speech_check.Voice.ensure_component"),
+            patch("tests.speech_check.voice.run_checked", return_value=phrase),
             patch(
-                "tests.snap.speech_check.Provider.listed_voices",
+                "tests.speech_check.Provider.listed_voices",
                 return_value=identifiers,
             ),
-            patch("tests.snap.speech_check.Voice.model_speaker_count", return_value=2),
-            patch("tests.snap.speech_check.Provider.ensure_running", return_value=":1.6"),
+            patch("tests.speech_check.Voice.model_speaker_count", return_value=2),
+            patch("tests.speech_check.Provider.ensure_running", return_value=":1.6"),
             patch(
-                "tests.snap.speech_check.SpeechCheck._speak",
+                "tests.speech_check.SpeechCheck._speak",
                 side_effect=[
                     synthesis_exchange(
                         ":1.6", phrase, "sr_RS-serbski_institut-medium#0", ""
@@ -236,10 +236,10 @@ class PiperSpeechTests(unittest.TestCase):
         identifiers = ["en_US-amy-medium", "sr_RS-serbski_institut-medium#0"]
         phrase = "Dobar dan."
         with (
-            patch("tests.snap.speech_check.Voice.ensure_component"),
-            patch("tests.snap.speech_check.voice.run_checked", return_value=phrase),
+            patch("tests.speech_check.Voice.ensure_component"),
+            patch("tests.speech_check.voice.run_checked", return_value=phrase),
             patch(
-                "tests.snap.speech_check.Provider.listed_voices",
+                "tests.speech_check.Provider.listed_voices",
                 return_value=identifiers,
             ),
             self.assertRaisesRegex(
@@ -258,14 +258,14 @@ class PiperSpeechTests(unittest.TestCase):
         identifiers = ["en_US-amy-medium", "sr_RS-serbski_institut-medium#0"]
         phrase = "Dobar dan."
         with (
-            patch("tests.snap.speech_check.Voice.ensure_component"),
-            patch("tests.snap.speech_check.voice.run_checked", return_value=phrase),
+            patch("tests.speech_check.Voice.ensure_component"),
+            patch("tests.speech_check.voice.run_checked", return_value=phrase),
             patch(
-                "tests.snap.speech_check.Provider.listed_voices",
+                "tests.speech_check.Provider.listed_voices",
                 return_value=identifiers,
             ),
-            patch("tests.snap.speech_check.Voice.model_speaker_count", return_value=2),
-            patch("tests.snap.speech_check.SpeechCheck._speak") as speak,
+            patch("tests.speech_check.Voice.model_speaker_count", return_value=2),
+            patch("tests.speech_check.SpeechCheck._speak") as speak,
             self.assertRaisesRegex(
                 SpeechCheckError,
                 "expected 2 speaker identifier\\(s\\) "
@@ -282,16 +282,16 @@ class PiperSpeechTests(unittest.TestCase):
 
     def test_verify_voice_accepts_single_speaker_model_listing(self) -> None:
         with (
-            patch("tests.snap.speech_check.Voice.ensure_component"),
-            patch("tests.snap.speech_check.voice.run_checked", return_value="Hello."),
+            patch("tests.speech_check.Voice.ensure_component"),
+            patch("tests.speech_check.voice.run_checked", return_value="Hello."),
             patch(
-                "tests.snap.speech_check.Provider.listed_voices",
+                "tests.speech_check.Provider.listed_voices",
                 return_value=["en_US-amy-medium"],
             ),
-            patch("tests.snap.speech_check.Voice.model_speaker_count", return_value=1),
-            patch("tests.snap.speech_check.Provider.ensure_running", return_value=":1.6"),
+            patch("tests.speech_check.Voice.model_speaker_count", return_value=1),
+            patch("tests.speech_check.Provider.ensure_running", return_value=":1.6"),
             patch(
-                "tests.snap.speech_check.SpeechCheck._speak",
+                "tests.speech_check.SpeechCheck._speak",
                 return_value=synthesis_exchange(
                     ":1.6", "Hello.", "en_US-amy-medium", ""
                 ),
@@ -313,15 +313,15 @@ class PiperSpeechTests(unittest.TestCase):
         ]
         phrase = "Dobar dan."
         with (
-            patch("tests.snap.speech_check.Voice.ensure_component"),
-            patch("tests.snap.speech_check.voice.run_checked", return_value=phrase),
+            patch("tests.speech_check.Voice.ensure_component"),
+            patch("tests.speech_check.voice.run_checked", return_value=phrase),
             patch(
-                "tests.snap.speech_check.Provider.listed_voices",
+                "tests.speech_check.Provider.listed_voices",
                 return_value=identifiers,
             ),
-            patch("tests.snap.speech_check.Provider.ensure_running", return_value=":1.6"),
+            patch("tests.speech_check.Provider.ensure_running", return_value=":1.6"),
             patch(
-                "tests.snap.speech_check.SpeechCheck._speak",
+                "tests.speech_check.SpeechCheck._speak",
                 return_value=synthesis_exchange(
                     ":1.6", phrase, "sr_RS-serbski_institut-medium#0", ""
                 ),
@@ -346,11 +346,11 @@ class PiperSpeechTests(unittest.TestCase):
                 },
             ),
             patch(
-                "tests.snap.speak_piper_voices.run_voice_check", return_value=0
+                "tests.speak_piper_voices.run_voice_check", return_value=0
             ) as run_voice_check,
         ):
             self.assertEqual(
-                speak_voices_main(["tests.snap.speak_piper_voices.py", "en_GB-alan-medium"]),
+                speak_voices_main(["tests.speak_piper_voices.py", "en_GB-alan-medium"]),
                 0,
             )
 
@@ -359,13 +359,12 @@ class PiperSpeechTests(unittest.TestCase):
         )
 
     def test_audible_workshop_action_does_not_capture_audio(self) -> None:
-        root = Path(__file__).resolve().parents[2]
+        root = Path(__file__).resolve().parents[3]
         actions = yaml.safe_load((root / ".workshop/audible.yaml").read_text())["actions"]
         with tempfile.TemporaryDirectory() as directory:
-            scripts = Path(directory) / "tests/snap"
+            scripts = Path(directory) / "tests"
             scripts.mkdir(parents=True)
             (Path(directory) / "tests/__init__.py").touch()
-            (scripts / "__init__.py").touch()
             for action, module, args in (
                 ("speak", "speak_piper_voices", ["en_GB-alan-medium"]),
                 ("speak-espeak", "speak_espeak", ["--voice", "Alex"]),
@@ -390,12 +389,12 @@ class PiperSpeechTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "0"}),
             patch(
-                "tests.snap.speak_piper_voices.run_voice_check", return_value=0
+                "tests.speak_piper_voices.run_voice_check", return_value=0
             ) as run_voice_check,
         ):
             self.assertEqual(
                 speak_voices_main(
-                    ["tests.snap.speak_piper_voices.py", "sr_RS-serbski_institut-medium#1"]
+                    ["tests.speak_piper_voices.py", "sr_RS-serbski_institut-medium#1"]
                 ),
                 0,
             )
@@ -408,11 +407,11 @@ class PiperSpeechTests(unittest.TestCase):
         stderr = io.StringIO()
         with (
             patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "0"}),
-            patch("tests.snap.speak_piper_voices.run_voice_check") as run_voice_check,
+            patch("tests.speak_piper_voices.run_voice_check") as run_voice_check,
             contextlib.redirect_stderr(stderr),
         ):
             self.assertEqual(
-                speak_voices_main(["tests.snap.speak_piper_voices.py", "no-such-voice#0"]),
+                speak_voices_main(["tests.speak_piper_voices.py", "no-such-voice#0"]),
                 1,
             )
 
