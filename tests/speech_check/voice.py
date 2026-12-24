@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+import yaml
+
 from .providers import PIPER_PROVIDER, SpeechCheckError, run_checked
 
 
@@ -30,19 +32,19 @@ class Voice:
     def phrase(self) -> str:
         """The catalog's test phrase for this voice's locale."""
         locale = self.identifier.partition("-")[0].replace("_", "-")
-        phrase = run_checked(
-            [
-                "yq",
-                "-r",
-                "--arg",
-                "locale",
-                locale,
-                ".[$locale].test_phrase",
-                str(VOICE_CATALOG),
-            ],
-            f"could not read test phrase for {self.identifier}",
-        ).rstrip("\n")
-        if not phrase.strip() or phrase.strip().lower() == "null":
+        try:
+            with open(VOICE_CATALOG) as file:
+                catalog = yaml.safe_load(file)
+        except (OSError, yaml.YAMLError) as error:
+            raise SpeechCheckError(
+                f"could not read test phrase for {self.identifier}: {error}"
+            ) from error
+        phrase = ((catalog or {}).get(locale) or {}).get("test_phrase")
+        if (
+            not isinstance(phrase, str)
+            or not phrase.strip()
+            or phrase.strip().lower() == "null"
+        ):
             raise SpeechCheckError(f"empty test phrase for {self.identifier}")
         return phrase
 

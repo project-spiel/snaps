@@ -253,6 +253,12 @@ class Monitor:
             self._reader.join(timeout=5)
             if self._reader.is_alive():
                 raise SpeechCheckError("timed out draining D-Bus monitor output")
+        # The reader has drained both pipes to EOF; close them instead of
+        # leaving the descriptors to be closed by the garbage collector.
+        if self.process.stdout is not None:
+            self.process.stdout.close()
+        if self.process.stderr is not None:
+            self.process.stderr.close()
         if self._reader_errors:
             raise SpeechCheckError(self._reader_errors[0])
         if not was_running or self.process.returncode not in (
