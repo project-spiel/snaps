@@ -167,7 +167,7 @@ class ProviderTests(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0, "   boolean true\n", "")
             return subprocess.CompletedProcess(command, 0, '   string ":1.6"\n', "")
 
-        with patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send):
+        with patch("tests.snap.speech_check.providers.subprocess.run", side_effect=dbus_send):
             provider = Provider(ESPEAK_PROVIDER)
             self.assertEqual(provider.ensure_running(), ":1.6")
 
@@ -185,7 +185,7 @@ class ProviderTests(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0, "   uint32 1\n", "")
             return subprocess.CompletedProcess(command, 0, '   string ":1.6"\n', "")
 
-        with patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send):
+        with patch("tests.snap.speech_check.providers.subprocess.run", side_effect=dbus_send):
             self.assertEqual(Provider(ESPEAK_PROVIDER).ensure_running(), ":1.6")
 
         self.assertEqual(len(activations), 1)
@@ -199,7 +199,7 @@ class ProviderTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, '   string ":1.6"\n', "")
 
         with (
-            patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send) as run,
+            patch("tests.snap.speech_check.providers.subprocess.run", side_effect=dbus_send) as run,
         ):
             provider = Provider(ESPEAK_PROVIDER)
             provider.ensure_running()
@@ -217,7 +217,7 @@ class ProviderTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 1, "", "service unavailable")
 
         with (
-            patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send),
+            patch("tests.snap.speech_check.providers.subprocess.run", side_effect=dbus_send),
             self.assertRaisesRegex(
                 SpeechCheckError,
                 f"could not start provider {ESPEAK_PROVIDER}: service unavailable",
@@ -235,7 +235,7 @@ class VoiceTests(unittest.TestCase):
 
     def test_phrase_reads_the_catalog_test_phrase(self) -> None:
         with patch(
-            "tests.snap.speech_check.run_checked", return_value="Hello.\n"
+            "tests.snap.speech_check.voice.run_checked", return_value="Hello.\n"
         ) as run_checked:
             self.assertEqual(Voice("en_GB-alan-medium").phrase, "Hello.")
 
@@ -247,10 +247,8 @@ class VoiceTests(unittest.TestCase):
             with (
                 self.subTest(phrase=phrase),
                 patch(
-                    "tests.snap.speech_check.subprocess.run",
-                    return_value=subprocess.CompletedProcess(
-                        args=["yq"], returncode=0, stdout=phrase, stderr=""
-                    ),
+                    "tests.snap.speech_check.voice.run_checked",
+                    return_value=phrase,
                 ),
                 self.assertRaisesRegex(SpeechCheckError, "empty test phrase"),
             ):
@@ -278,9 +276,9 @@ class RecorderTests(unittest.TestCase):
         process = Mock()
         process.poll.return_value = None
         with (
-            patch("tests.snap.speech_check.time.monotonic_ns", return_value=1250),
+            patch("tests.snap.speech_check.recorder.time.monotonic_ns", return_value=1250),
             patch(
-                "tests.snap.speech_check.subprocess.Popen", return_value=process
+                "tests.snap.speech_check.recorder.subprocess.Popen", return_value=process
             ) as popen,
         ):
             recorder_name = f"speech-recorder-{os.getpid()}-1250"
@@ -291,7 +289,7 @@ class RecorderTests(unittest.TestCase):
                 f'        application.name = "{recorder_name}"\n'
             )
             with patch(
-                "tests.snap.speech_check.run_pactl",
+                "tests.snap.speech_check.recorder.run_pactl",
                 side_effect=[sources, source_outputs],
             ) as run_pactl:
                 recorder = Recorder(Sink(), Path("speech.wav"))
@@ -316,14 +314,14 @@ class RecorderTests(unittest.TestCase):
         process.poll.return_value = None
         with (
             patch(
-                "tests.snap.speech_check.run_pactl",
+                "tests.snap.speech_check.recorder.run_pactl",
                 side_effect=[
                     "12 spiel-test.monitor module-null-sink.c RUNNING",
                     KeyboardInterrupt(),
                 ],
             ),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=process) as popen,
-            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
+            patch("tests.snap.speech_check.recorder.subprocess.Popen", return_value=process) as popen,
+            patch("tests.snap.speech_check.recorder.stop_process", return_value=("", "")) as stop_process,
             self.assertRaises(KeyboardInterrupt),
         ):
             Recorder(Sink(), Path("speech.wav")).start()
@@ -339,12 +337,12 @@ class RecorderTests(unittest.TestCase):
         process.poll.return_value = 1
         with (
             patch(
-                "tests.snap.speech_check.run_pactl",
+                "tests.snap.speech_check.recorder.run_pactl",
                 return_value="12 spiel-test.monitor module-null-sink.c RUNNING",
             ),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=process),
+            patch("tests.snap.speech_check.recorder.subprocess.Popen", return_value=process),
             patch(
-                "tests.snap.speech_check.stop_process", return_value=("", "parecord died")
+                "tests.snap.speech_check.recorder.stop_process", return_value=("", "parecord died")
             ) as stop_process,
             self.assertRaisesRegex(
                 SpeechCheckError,
@@ -362,15 +360,15 @@ class RecorderTests(unittest.TestCase):
         process.poll.return_value = None
         with (
             patch(
-                "tests.snap.speech_check.run_pactl",
+                "tests.snap.speech_check.recorder.run_pactl",
                 return_value="12 spiel-test.monitor module-null-sink.c RUNNING",
             ),
             patch(
-                "tests.snap.speech_check.time.monotonic",
+                "tests.snap.speech_check.recorder.time.monotonic",
                 side_effect=[time.monotonic(), time.monotonic() + 999],
             ),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=process),
-            patch("tests.snap.speech_check.stop_process", return_value=("", "slow")) as stop_process,
+            patch("tests.snap.speech_check.recorder.subprocess.Popen", return_value=process),
+            patch("tests.snap.speech_check.recorder.stop_process", return_value=("", "slow")) as stop_process,
             self.assertRaisesRegex(
                 SpeechCheckError,
                 "timed out waiting for silent Workshop recorder stream: slow",
@@ -386,7 +384,7 @@ class RecorderTests(unittest.TestCase):
         process.returncode = -signal.SIGINT
         recorder = Recorder(Sink(), Path("speech.wav"))
         recorder.process = process
-        with patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process:
+        with patch("tests.snap.speech_check.recorder.stop_process", return_value=("", "")) as stop_process:
             recorder.stop()
 
         stop_process.assert_called_once_with(process, signal.SIGINT)
@@ -398,7 +396,7 @@ class RecorderTests(unittest.TestCase):
         process.returncode = 1
         recorder = Recorder(Sink(), Path("speech.wav"))
         recorder.process = process
-        with patch("tests.snap.speech_check.stop_process", return_value=("", "disk full")):
+        with patch("tests.snap.speech_check.recorder.stop_process", return_value=("", "disk full")):
             recorder.stop()
 
         self.assertIsNotNone(recorder.error)
@@ -412,7 +410,7 @@ class RecorderTests(unittest.TestCase):
         process.returncode = 0
         recorder = Recorder(Sink(), Path("speech.wav"))
         recorder.process = process
-        with patch("tests.snap.speech_check.stop_process", return_value=("", "")):
+        with patch("tests.snap.speech_check.recorder.stop_process", return_value=("", "")):
             recorder.stop()
 
         self.assertIsNotNone(recorder.error)
@@ -428,9 +426,9 @@ class MonitorTests(unittest.TestCase):
         process.stdout.fileno.return_value = 7
         process.stderr = None
         with (
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=process) as popen,
-            patch("tests.snap.speech_check.select.select", return_value=([7], [], [])),
-            patch("tests.snap.speech_check.os.read", return_value=b"member=NameLost\n"),
+            patch("tests.snap.speech_check.monitor.subprocess.Popen", return_value=process) as popen,
+            patch("tests.snap.speech_check.monitor.select.select", return_value=([7], [], [])),
+            patch("tests.snap.speech_check.monitor.os.read", return_value=b"member=NameLost\n"),
         ):
             monitor = Monitor(":1.6")
             monitor.start()
@@ -449,9 +447,9 @@ class MonitorTests(unittest.TestCase):
         process.stdout = Mock()
         process.poll.return_value = None
         with (
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=process),
-            patch("tests.snap.speech_check.select.select", side_effect=KeyboardInterrupt),
-            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
+            patch("tests.snap.speech_check.monitor.subprocess.Popen", return_value=process),
+            patch("tests.snap.speech_check.monitor.select.select", side_effect=KeyboardInterrupt),
+            patch("tests.snap.speech_check.monitor.stop_process", return_value=("", "")) as stop_process,
             self.assertRaises(KeyboardInterrupt),
         ):
             Monitor(":1.6").start()
@@ -462,7 +460,7 @@ class MonitorTests(unittest.TestCase):
         process = Mock()
         process.poll.return_value = 5
         process.communicate.return_value = ("monitor out", "monitor err")
-        with patch("tests.snap.speech_check.subprocess.Popen", return_value=process):
+        with patch("tests.snap.speech_check.monitor.subprocess.Popen", return_value=process):
             with self.assertRaisesRegex(
                 SpeechCheckError, "could not start D-Bus speech monitor: monitor outmonitor err"
             ):
@@ -473,10 +471,10 @@ class MonitorTests(unittest.TestCase):
         process.poll.return_value = None
         process.stdout = Mock()
         with (
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=process),
-            patch("tests.snap.speech_check.select.select", return_value=([], [], [])),
+            patch("tests.snap.speech_check.monitor.subprocess.Popen", return_value=process),
+            patch("tests.snap.speech_check.monitor.select.select", return_value=([], [], [])),
             patch(
-                "tests.snap.speech_check.stop_process", return_value=("", "last err")
+                "tests.snap.speech_check.monitor.stop_process", return_value=("", "last err")
             ),
             self.assertRaisesRegex(
                 SpeechCheckError, "timed out waiting for D-Bus speech monitor readiness"
@@ -559,7 +557,7 @@ class MonitorTests(unittest.TestCase):
             monitor = Monitor(":1.6")
             try:
                 with patch(
-                    "tests.snap.speech_check.subprocess.Popen", return_value=writer
+                    "tests.snap.speech_check.monitor.subprocess.Popen", return_value=writer
                 ):
                     monitor.start()
                 # The readiness wait already drained everything the monitor
@@ -629,8 +627,8 @@ class SpeechCheckTests(unittest.TestCase):
         command.returncode = 0
         with (
             patch("tests.snap.speech_check.Provider") as provider_cls,
-            patch("tests.snap.speech_check.Monitor", return_value=monitor) as monitor_cls,
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=command) as popen,
+            patch("tests.snap.speech_check.check.Monitor", return_value=monitor) as monitor_cls,
+            patch("tests.snap.speech_check.check.subprocess.Popen", return_value=command) as popen,
         ):
             provider = provider_cls.return_value
             provider.bus_name = ESPEAK_PROVIDER
@@ -656,8 +654,8 @@ class SpeechCheckTests(unittest.TestCase):
         command.returncode = 0
         with (
             patch("tests.snap.speech_check.Provider") as provider_cls,
-            patch("tests.snap.speech_check.Monitor", return_value=monitor),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
+            patch("tests.snap.speech_check.check.Monitor", return_value=monitor),
+            patch("tests.snap.speech_check.check.subprocess.Popen", return_value=command),
         ):
             provider = provider_cls.return_value
             provider.bus_name = ESPEAK_PROVIDER
@@ -682,11 +680,11 @@ class SpeechCheckTests(unittest.TestCase):
         command.returncode = 0
         with (
             patch("tests.snap.speech_check.Provider") as provider_cls,
-            patch("tests.snap.speech_check.Monitor", return_value=monitor),
-            patch("tests.snap.speech_check.Recorder", return_value=recorder) as recorder_cls,
-            patch("tests.snap.speech_check.Recording", return_value=recording),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=command) as popen,
-            patch("tests.snap.speech_check.time.sleep"),
+            patch("tests.snap.speech_check.check.Monitor", return_value=monitor),
+            patch("tests.snap.speech_check.check.Recorder", return_value=recorder) as recorder_cls,
+            patch("tests.snap.speech_check.check.Recording", return_value=recording),
+            patch("tests.snap.speech_check.check.subprocess.Popen", return_value=command) as popen,
+            patch("tests.snap.speech_check.check.time.sleep"),
         ):
             provider = provider_cls.return_value
             provider.bus_name = ESPEAK_PROVIDER
@@ -706,10 +704,10 @@ class SpeechCheckTests(unittest.TestCase):
         recorder = Mock()
         with (
             patch("tests.snap.speech_check.Provider") as provider_cls,
-            patch("tests.snap.speech_check.Monitor", return_value=monitor),
-            patch("tests.snap.speech_check.Recorder", return_value=recorder),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
-            patch("tests.snap.speech_check.stop_process", return_value=("", "")) as stop_process,
+            patch("tests.snap.speech_check.check.Monitor", return_value=monitor),
+            patch("tests.snap.speech_check.check.Recorder", return_value=recorder),
+            patch("tests.snap.speech_check.check.subprocess.Popen", return_value=command),
+            patch("tests.snap.speech_check.check.stop_process", return_value=("", "")) as stop_process,
             self.assertRaises(SystemExit),
         ):
             provider = provider_cls.return_value
@@ -751,10 +749,10 @@ class SpeechCheckTests(unittest.TestCase):
             recorder.error = None
             with (
                 patch("tests.snap.speech_check.Provider") as provider_cls,
-                patch("tests.snap.speech_check.Monitor", return_value=monitor),
-                patch("tests.snap.speech_check.Recorder", return_value=recorder),
-                patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
-                patch("tests.snap.speech_check.SPEECH_TIMEOUT_SECONDS", 0.1),
+                patch("tests.snap.speech_check.check.Monitor", return_value=monitor),
+                patch("tests.snap.speech_check.check.Recorder", return_value=recorder),
+                patch("tests.snap.speech_check.check.subprocess.Popen", return_value=command),
+                patch("tests.snap.speech_check.check.SPEECH_TIMEOUT_SECONDS", 0.1),
                 self.assertRaisesRegex(SpeechCheckError, "Spiel timed out"),
             ):
                 provider = provider_cls.return_value
@@ -776,8 +774,8 @@ class SpeechCheckTests(unittest.TestCase):
         command.returncode = 1
         with (
             patch("tests.snap.speech_check.Provider") as provider_cls,
-            patch("tests.snap.speech_check.Monitor", return_value=monitor),
-            patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
+            patch("tests.snap.speech_check.check.Monitor", return_value=monitor),
+            patch("tests.snap.speech_check.check.subprocess.Popen", return_value=command),
             self.assertRaisesRegex(SpeechCheckError, "Spiel failed for Alex: boom"),
         ):
             provider = provider_cls.return_value
@@ -826,9 +824,9 @@ class EspeakActionTests(unittest.TestCase):
                 command.returncode = 0
                 with (
                     patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "0"}),
-                    patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send),
-                    patch("tests.snap.speech_check.Monitor", return_value=monitor),
-                    patch("tests.snap.speech_check.subprocess.Popen", return_value=command),
+                    patch("tests.snap.speech_check.providers.subprocess.run", side_effect=dbus_send),
+                    patch("tests.snap.speech_check.check.Monitor", return_value=monitor),
+                    patch("tests.snap.speech_check.check.subprocess.Popen", return_value=command),
                     contextlib.redirect_stdout(io.StringIO()) as stdout,
                 ):
                     self.assertEqual(speak_espeak_main([]), 0)
@@ -844,8 +842,8 @@ class EspeakActionTests(unittest.TestCase):
 
         with (
             patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "0"}),
-            patch("tests.snap.speech_check.subprocess.run", side_effect=dbus_send),
-            patch("tests.snap.speech_check.Monitor") as monitor_cls,
+            patch("tests.snap.speech_check.providers.subprocess.run", side_effect=dbus_send),
+            patch("tests.snap.speech_check.check.Monitor") as monitor_cls,
             contextlib.redirect_stderr(io.StringIO()) as stderr,
         ):
             self.assertEqual(speak_espeak_main([]), 1)
@@ -888,9 +886,9 @@ class MainTests(unittest.TestCase):
 
         with (
             patch(
-                "tests.snap.speech_check.verify_voice", side_effect=terminate_during_verification
+                "tests.snap.speech_check.cli.verify_voice", side_effect=terminate_during_verification
             ),
-            patch("sys.argv", ["tests.snap.speech_check.py", "--voice", "en_GB-alan-medium"]),
+            patch("sys.argv", ["tests.snap.speech_check", "--voice", "en_GB-alan-medium"]),
             self.assertRaises(SystemExit) as exit_error,
         ):
             main()
@@ -902,7 +900,7 @@ class MainTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {"SPEECH_CAPTURE_AUDIO": "1"}, clear=True),
             patch("sys.argv", ["tests.snap.speech_check", "--voice", "en_GB-alan-medium"]),
-            patch("tests.snap.speech_check.verify_voice", return_value=[]) as verify_voice_mock,
+            patch("tests.snap.speech_check.cli.verify_voice", return_value=[]) as verify_voice_mock,
         ):
             self.assertEqual(main(), 0)
 
@@ -912,8 +910,8 @@ class MainTests(unittest.TestCase):
         for error in (OSError("missing audio"), wave.Error("invalid audio")):
             with (
                 self.subTest(error=error),
-                patch("tests.snap.speech_check.verify_voice", side_effect=error),
-                patch("sys.argv", ["tests.snap.speech_check.py", "--voice", "en_GB-alan-medium"]),
+                patch("tests.snap.speech_check.cli.verify_voice", side_effect=error),
+                patch("sys.argv", ["tests.snap.speech_check", "--voice", "en_GB-alan-medium"]),
             ):
                 stderr = io.StringIO()
                 with contextlib.redirect_stderr(stderr):
