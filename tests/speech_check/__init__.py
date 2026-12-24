@@ -4,7 +4,8 @@ The check is organized around the participants of one synthesis: `Provider`
 (the D-Bus service), `Voice` (a Piper catalog voice), `Sink` and `Recorder`
 (the silent PulseAudio sink and its capture), `Monitor` (the session-bus
 traffic), and `SpeechCheck`, which runs one request end to end and validates
-what the provider received and what it played.
+what the provider received and what it played; its `check_voice` verifies a
+whole voice and reports the results.
 """
 
 from .check import SpeechCheck
@@ -17,8 +18,8 @@ from .monitor import (
     SynthesisReply,
 )
 from .providers import (
-    ESPEAK_PROVIDER,
-    PIPER_PROVIDER,
+    EspeakProvider,
+    PiperProvider,
     Provider,
     SpeechCheckError,
     parse_service_owner,
@@ -34,15 +35,14 @@ from .recorder import (
 )
 from .recording import AudioStats, Recording
 from .voice import Voice
-from .cli import main, run_provider_check, run_voice_check, verify_voice
 
 __all__ = [
     "AudioStats",
     "DBUS_INTERFACE",
     "DBUS_MATCH",
-    "ESPEAK_PROVIDER",
+    "EspeakProvider",
     "Monitor",
-    "PIPER_PROVIDER",
+    "PiperProvider",
     "Provider",
     "Recorder",
     "Recording",
@@ -53,14 +53,10 @@ __all__ = [
     "SynthesisLog",
     "SynthesisReply",
     "Voice",
-    "main",
     "parse_service_owner",
     "pulse_environment",
     "recorder_stream_is_ready",
     "run_checked",
     "run_pactl",
-    "run_provider_check",
-    "run_voice_check",
     "stop_process",
-    "verify_voice",
 ]

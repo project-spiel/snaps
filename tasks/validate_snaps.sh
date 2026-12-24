@@ -129,5 +129,5 @@ tasks/test_piper_component_lifecycle.sh
 
 sudo snap connect orca-spiel:speech-provider-piper speech-provider-piper:speech-provider
 sudo snap connect orca-spiel:speech-provider-espeak speech-provider-espeak:speech-provider
-python3 -m tasks.speak_piper_voices
-python3 -m tasks.speak_espeak
+python3 -m tasks.check_speech piper
+python3 -m tasks.check_speech espeak

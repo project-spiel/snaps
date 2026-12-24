@@ -6,9 +6,8 @@ import unittest
 from unittest.mock import patch
 
 from tests.speech_check import (
-    ESPEAK_PROVIDER,
-    PIPER_PROVIDER,
-    Provider,
+    EspeakProvider,
+    PiperProvider,
     SpeechCheckError,
     parse_service_owner,
 )
@@ -28,13 +27,13 @@ class ProviderTests(unittest.TestCase):
         def dbus_send(
             command: list[str], **_kwargs: object
         ) -> subprocess.CompletedProcess[str]:
-            self.assertIn(f"string:{ESPEAK_PROVIDER}", command)
+            self.assertIn(f"string:{EspeakProvider.bus_name}", command)
             if "org.freedesktop.DBus.NameHasOwner" in command:
                 return subprocess.CompletedProcess(command, 0, "   boolean true\n", "")
             return subprocess.CompletedProcess(command, 0, '   string ":1.6"\n', "")
 
         with patch("tests.speech_check.providers.subprocess.run", side_effect=dbus_send):
-            provider = Provider(ESPEAK_PROVIDER)
+            provider = EspeakProvider()
             self.assertEqual(provider.ensure_running(), ":1.6")
 
     def test_ensure_running_activates_an_inactive_provider(self) -> None:
@@ -43,7 +42,7 @@ class ProviderTests(unittest.TestCase):
         def dbus_send(
             command: list[str], **_kwargs: object
         ) -> subprocess.CompletedProcess[str]:
-            self.assertIn(f"string:{ESPEAK_PROVIDER}", command)
+            self.assertIn(f"string:{EspeakProvider.bus_name}", command)
             if "org.freedesktop.DBus.NameHasOwner" in command:
                 return subprocess.CompletedProcess(command, 0, "   boolean false\n", "")
             if "org.freedesktop.DBus.StartServiceByName" in command:
@@ -52,7 +51,7 @@ class ProviderTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, '   string ":1.6"\n', "")
 
         with patch("tests.speech_check.providers.subprocess.run", side_effect=dbus_send):
-            self.assertEqual(Provider(ESPEAK_PROVIDER).ensure_running(), ":1.6")
+            self.assertEqual(EspeakProvider().ensure_running(), ":1.6")
 
         self.assertEqual(len(activations), 1)
 
@@ -67,7 +66,7 @@ class ProviderTests(unittest.TestCase):
         with (
             patch("tests.speech_check.providers.subprocess.run", side_effect=dbus_send) as run,
         ):
-            provider = Provider(ESPEAK_PROVIDER)
+            provider = EspeakProvider()
             provider.ensure_running()
             provider.ensure_running()
 
@@ -86,10 +85,10 @@ class ProviderTests(unittest.TestCase):
             patch("tests.speech_check.providers.subprocess.run", side_effect=dbus_send),
             self.assertRaisesRegex(
                 SpeechCheckError,
-                f"could not start provider {ESPEAK_PROVIDER}: service unavailable",
+                f"could not start provider {EspeakProvider.bus_name}: service unavailable",
             ),
         ):
-            Provider(ESPEAK_PROVIDER).ensure_running()
+            EspeakProvider().ensure_running()
 
     def test_listed_voices_uses_last_two_columns(self) -> None:
         # The name and language columns may contain spaces; the identifier
@@ -108,7 +107,7 @@ class ProviderTests(unittest.TestCase):
             "tests.speech_check.providers.run_checked", return_value=listing
         ) as run_checked:
             self.assertEqual(
-                Provider(PIPER_PROVIDER).listed_voices(),
+                PiperProvider().listed_voices(),
                 [
                     "en_US-amy-medium",
                     "sr_RS-serbski_institut-medium#0",

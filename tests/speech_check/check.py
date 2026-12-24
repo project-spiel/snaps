@@ -6,20 +6,30 @@ import subprocess
 import sys
 import tempfile
 import time
+import wave
 from pathlib import Path
 
 from .monitor import Monitor, SynthesisLog
 from .providers import Provider, SpeechCheckError, stop_process
 from .recorder import Recorder, Sink
 from .recording import Recording
+from .voice import Voice
 
 
 SPEECH_TIMEOUT_SECONDS = 300
 CAPTURE_DRAIN_SECONDS = 0.2
 
 
+def handle_sigterm(signum: int, _frame: object) -> None:
+    raise SystemExit(128 + signum)
+
+
 class SpeechCheck:
-    """Verifies one synthesis request against the bus traffic and audio."""
+    """Verifies synthesis requests against the bus traffic and audio.
+
+    An instance runs one request (`run`); the `check_voice` classmethod
+    verifies a whole voice, reporting each request's result.
+    """
 
     def __init__(
         self,
@@ -118,3 +128,61 @@ class SpeechCheck:
                 f"{speech_result.stderr or speech_result.stdout}"
             )
         return monitor.output
+
+    @classmethod
+    def check_voice(
+        cls,
+        provider: Provider,
+        voice: str,
+        capture_audio: bool,
+        snap_output_dir: Path | None = None,
+        phrase: str | None = None,
+    ) -> int:
+        """Speak to `provider` as `voice`, verify it, and report it.
+
+        With `snap_output_dir`, `voice` is a Piper catalog voice: its snap
+        component is installed on demand, every speaker the model declares
+        must be listed, and the catalog's test phrase is verified (a
+        "#<speaker>" suffix selects one speaker). Without it, `phrase` is
+        verified as-is.
+
+        Prints one result line as each request is verified, or the failure
+        to stderr; returns the exit status.
+        """
+        previous_sigterm_handler = signal.signal(signal.SIGTERM, handle_sigterm)
+        try:
+            if snap_output_dir is not None:
+                catalog_voice = Voice(voice)
+                catalog_voice.ensure_component(snap_output_dir)
+                phrase = catalog_voice.phrase
+                variants = catalog_voice.check_speaker_listing(
+                    provider.listed_voices()
+                )
+                owner = provider.ensure_running()
+            else:
+                if phrase is None:
+                    raise ValueError(
+                        "checking a voice outside the Piper catalog "
+                        "requires a phrase"
+                    )
+                variants = [voice]
+                owner = None
+
+            provider_name = provider.name
+            for identifier in variants:
+                stats = cls(
+                    provider, identifier, phrase, capture_audio, owner=owner
+                ).run()
+                if stats is not None:
+                    print(
+                        f"{identifier}: verified {provider_name} request and audio "
+                        f"(RMS {stats.rms:.2f}, peak {stats.peak})"
+                    )
+                else:
+                    print(f"{identifier}: verified {provider_name} request")
+        except (SpeechCheckError, OSError, EOFError, wave.Error) as error:
+            print(f"{voice}: {error}", file=sys.stderr)
+            return 1
+        finally:
+            signal.signal(signal.SIGTERM, previous_sigterm_handler)
+        return 0

@@ -10,9 +10,9 @@ import unittest
 from unittest.mock import Mock, patch
 
 from tests.speech_check import (
-    ESPEAK_PROVIDER,
-    PIPER_PROVIDER,
     AudioStats,
+    EspeakProvider,
+    PiperProvider,
     SpeechCheck,
     SpeechCheckError,
 )
@@ -45,7 +45,7 @@ class SpeechCheckTests(unittest.TestCase):
             patch("tests.speech_check.check.subprocess.Popen", return_value=command) as popen,
         ):
             provider = provider_cls.return_value
-            provider.bus_name = ESPEAK_PROVIDER
+            provider.bus_name = EspeakProvider.bus_name
             provider.ensure_running.return_value = ":1.6"
             stats = SpeechCheck(provider, "Alex", "Hello, world!", False).run()
 
@@ -55,7 +55,7 @@ class SpeechCheckTests(unittest.TestCase):
         monitor.start.assert_called_once_with()
         monitor.stop.assert_called_once_with()
         command_args = popen.call_args.args[0]
-        self.assertEqual(command_args[command_args.index("-p") + 1], ESPEAK_PROVIDER)
+        self.assertEqual(command_args[command_args.index("-p") + 1], EspeakProvider.bus_name)
         self.assertEqual(command_args[command_args.index("-v") + 1], "Alex")
         self.assertIsNone(popen.call_args.kwargs["env"])
 
@@ -72,7 +72,7 @@ class SpeechCheckTests(unittest.TestCase):
             patch("tests.speech_check.check.subprocess.Popen", return_value=command),
         ):
             provider = provider_cls.return_value
-            provider.bus_name = ESPEAK_PROVIDER
+            provider.bus_name = EspeakProvider.bus_name
             stats = SpeechCheck(
                 provider, "Alex", "Hello, world!", False, owner=":1.6"
             ).run()
@@ -101,7 +101,7 @@ class SpeechCheckTests(unittest.TestCase):
             patch("tests.speech_check.check.time.sleep"),
         ):
             provider = provider_cls.return_value
-            provider.bus_name = ESPEAK_PROVIDER
+            provider.bus_name = EspeakProvider.bus_name
             provider.ensure_running.return_value = ":1.6"
             stats = SpeechCheck(provider, "Alex", "Hello, world!", True).run()
 
@@ -125,7 +125,7 @@ class SpeechCheckTests(unittest.TestCase):
             self.assertRaises(SystemExit),
         ):
             provider = provider_cls.return_value
-            provider.bus_name = PIPER_PROVIDER
+            provider.bus_name = PiperProvider.bus_name
             provider.ensure_running.return_value = ":1.6"
             SpeechCheck(provider, "en_GB-alan-medium", "Hello.", True).run()
 
@@ -170,7 +170,7 @@ class SpeechCheckTests(unittest.TestCase):
                 self.assertRaisesRegex(SpeechCheckError, "Spiel timed out"),
             ):
                 provider = provider_cls.return_value
-                provider.bus_name = PIPER_PROVIDER
+                provider.bus_name = PiperProvider.bus_name
                 provider.ensure_running.return_value = ":1.6"
                 SpeechCheck(
                     provider, "en_GB-alan-medium", "Hello.", True
@@ -193,7 +193,7 @@ class SpeechCheckTests(unittest.TestCase):
             self.assertRaisesRegex(SpeechCheckError, "Spiel failed for Alex: boom"),
         ):
             provider = provider_cls.return_value
-            provider.bus_name = ESPEAK_PROVIDER
+            provider.bus_name = EspeakProvider.bus_name
             provider.ensure_running.return_value = ":1.6"
             SpeechCheck(provider, "Alex", "Hello, world!", False).run()
 

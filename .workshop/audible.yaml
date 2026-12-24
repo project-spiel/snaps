@@ -40,15 +40,15 @@ actions:
 
   # Speaks test phrases with piper voices through the tunneled host pulse
   # server, installing each voice's snap component on demand; see
-  # tasks/speak_piper_voices.py. With no arguments
+  # tasks/check_speech.py. With no arguments
   # every voice in
   # speech-provider-piper/voices.yaml is spoken:
   #   workshop run audible speak
   #   workshop run audible speak en_GB-alan-medium fr_FR-siwis-medium
   # Ignore capture requests in the environment when using the host server.
-  speak: SPEECH_CAPTURE_AUDIO=0 python3 -m tasks.speak_piper_voices "$@"
+  speak: SPEECH_CAPTURE_AUDIO=0 python3 -m tasks.check_speech piper "$@"
 
   # Speaks a test phrase with the eSpeak provider through the host, without
   # recording host audio:
   #   workshop run audible speak-espeak
-  speak-espeak: SPEECH_CAPTURE_AUDIO=0 python3 -m tasks.speak_espeak "$@"
+  speak-espeak: SPEECH_CAPTURE_AUDIO=0 python3 -m tasks.check_speech espeak "$@"

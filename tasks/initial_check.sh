@@ -17,8 +17,7 @@ cd "$SCRIPT_DIR/.."
 python3 -B speech-provider-piper/tests/test_generate_snapcraft.py
 python3 -B speech-provider-piper/tests/test_component_hooks.py
 python3 -B -m unittest discover -s tests/speech_check/tests
-python3 -B -m unittest tests.test_speak_espeak
-python3 -B -m unittest tests.test_speak_piper_voices
+python3 -B -m unittest tests.test_check_speech
 
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT

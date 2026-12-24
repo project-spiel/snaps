@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from .providers import PIPER_PROVIDER, SpeechCheckError, run_checked
+from .providers import PiperProvider, SpeechCheckError, run_checked
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,7 +79,7 @@ class Voice:
         if "#" in self.identifier:
             # An explicitly suffixed request must match a listed identifier.
             raise SpeechCheckError(
-                f"voice {self.identifier} is not provided by {PIPER_PROVIDER} "
+                f"voice {self.identifier} is not provided by {PiperProvider.bus_name} "
                 f"(listed: {', '.join(identifiers) or 'none'})"
             )
         base = self.identifier.partition("#")[0]
@@ -93,7 +93,7 @@ class Voice:
         )
         if not variants:
             raise SpeechCheckError(
-                f"voice {self.identifier} is not provided by {PIPER_PROVIDER} "
+                f"voice {self.identifier} is not provided by {PiperProvider.bus_name} "
                 f"(listed: {', '.join(identifiers) or 'none'})"
             )
         return variants

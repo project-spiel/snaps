@@ -3,9 +3,6 @@
 import re
 import subprocess
 
-PIPER_PROVIDER = "ai.piper.Speech.Provider"
-ESPEAK_PROVIDER = "org.espeak.Speech.Provider"
-
 SERVICE_OWNER = re.compile(r'^\s+string "(:\d+\.\d+)"\s*$', re.MULTILINE)
 
 
@@ -55,8 +52,10 @@ def parse_service_owner(output: str) -> str:
 class Provider:
     """A speech provider service on the session bus."""
 
-    def __init__(self, bus_name: str) -> None:
-        self.bus_name = bus_name
+    bus_name: str
+    name: str
+
+    def __init__(self) -> None:
         self.owner: str | None = None
 
     def listed_voices(self) -> list[str]:
@@ -119,3 +118,17 @@ class Provider:
         )
         self.owner = parse_service_owner(output)
         return self.owner
+
+
+class PiperProvider(Provider):
+    """The Piper speech provider."""
+
+    bus_name = "ai.piper.Speech.Provider"
+    name = "Piper"
+
+
+class EspeakProvider(Provider):
+    """The eSpeak speech provider."""
+
+    bus_name = "org.espeak.Speech.Provider"
+    name = "eSpeak"
