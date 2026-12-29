@@ -202,7 +202,6 @@ parts:
           uk_UA-lada-medium uk/uk_UA/lada/medium
           ur_PK-aegis_female-medium ur/ur_PK/aegis_female/medium
           vi_VN-vais1000-medium vi/vi_VN/vais1000/medium
-          zh_CN-huayan-medium zh/zh_CN/huayan/medium
     override-build: |
       set -eu
       "$CRAFT_PROJECT_DIR/fetch_voices.sh"
@@ -269,7 +268,6 @@ parts:
       uk_UA-lada-medium: (component/voices-uk-ua-lada-medium)
       ur_PK-aegis_female-medium: (component/voices-ur-pk-aegis-female-medium)
       vi_VN-vais1000-medium: (component/voices-vi-vn-vais1000-medium)
-      zh_CN-huayan-medium: (component/voices-zh-cn-huayan-medium)
 
 components:
   voices-af-za-google-medium:
@@ -886,16 +884,6 @@ components:
     type: standard
     summary: vi-VN vais1000 voice for Piper
     description: vi-VN vais1000 voice for Piper
-    version: '0.1'
-    hooks:
-      install: {}
-      post-refresh: {}
-      remove: {}
-
-  voices-zh-cn-huayan-medium:
-    type: standard
-    summary: zh-CN huayan voice for Piper
-    description: zh-CN huayan voice for Piper
     version: '0.1'
     hooks:
       install: {}
