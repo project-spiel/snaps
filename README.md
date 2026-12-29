@@ -15,27 +15,6 @@ The scripts in this repository are intended to be run in different environments 
 2. Testing the artifacts, which run in the project's `silent` or `audible` workshops (see [Testing](#testing)).
 3. CI tasks (initial checks and snap discovery), which run in the project's `ci` workshop.
 
-### Quick start
-Build the eSpeak and Piper speech providers plus spiel-enabled Orca, then play audio to test:
-```bash
-make SNAPS="speech-provider-espeak speech-provider-piper orca-spiel" build
-workshop launch audible
-workshop connect audible/spiel-snaps:pulse-native audible/system:pulse-native
-workshop run --env PIPER_VOICES="en_GB-alan-medium fr_FR-siwis-medium" audible test
-```
-
-### Packaging a new voice
-Adding a new voice involves editing `speech-provider-piper/voices.yaml`. The
-manifest comes from that catalog rendered through `snapcraft.yaml.j2`.
-Install PyYAML and Jinja2 for the system Python (`sudo apt install
-python3-yaml python3-jinja2` on Ubuntu), then run
-`./speech-provider-piper/generate_snapcraft.py` and commit the regenerated
-`speech-provider-piper/snapcraft.yaml`.
-
-To publish an updated speech-provider-piper and its voice components to the Snap
-Store, run `make upload-speech-provider-piper` (requires Snap Store credentials on
-the host: `snapcraft login`).
-
 ## Testing
 
 End-to-end validation runs inside one of the project's [Canonical Workshops](https://github.com/canonical/workshop) (`.workshop/`), which install the snaps, connect the interfaces, and speak a test phrase using every voice. Run `workshop refresh <name>` after changing the workshop definitions, and `workshop restore <name>` to reset a workshop to its freshly-set-up base state.
