@@ -8,8 +8,6 @@ There are snap configurations for:
 3. [spiel-it](https://github.com/project-spiel/spiel-it)
 4. [Orca](https://gitlab.gnome.org/GNOME/orca), specifically a development build with experimental spiel support enabled.
 
-## Using this repository
-
 The scripts in this repository are intended to be run in different environments depending on what they do:
 1. Building and publishing snaps, which run as `make` targets that invoke Snapcraft commands.
 2. Testing the artifacts, which run in the project's `silent` or `audible` workshops (see [Testing](#testing)).
